@@ -1,0 +1,20 @@
+---
+title: Troubleshooting
+description: Resolve common drawing, playback, reference, and file exchange problems.
+---
+
+| Symptom | What to do |
+| --- | --- |
+| The Desk tab is gone | Select your storyboard scene. Use **N → Storyboard → Reopen Storyboard Deck** or **F3 → Open Storyboard Desk**. |
+| The board has an orange outline and the pen draws nothing | Stop playback. Click **Draw** to enter Grease Pencil Draw Mode on the selected board. |
+| Scrubbing leaves the same board visible | Check **Disable Automatic Timeline Board Display** and scrub inside a board’s exposure. |
+| A board is missing from the Timeline | Find it in **Cards** and give it a positive duration. Use **Fit Boards** if the exposure is outside the visible range. |
+| The filmstrip shows old artwork | Click **Refresh Thumbnails**. For the animation scene, use **Refresh Reference Images**. |
+| The Board panel shows **Refresh Board Details** | Click it to load the selected board’s fields. |
+| A board reports a missing image | Select it. In **N → Storyboard**, use the visible **Relink** action and select the original image or replacement. |
+| Save or export reports missing audio | Restore the original audio in the source media folder. Reimport if needed. |
+| The source file changed since import | Reimport the current `.storyboarder` file before saving back to that folder. Save an editable `.blend` for any Blender work first. |
+| Folder sync is unavailable | Import from a local Windows drive with Recycle Bin support. For a standalone project, use **Export Storyboarder copy**. |
+| Camera Background asks for a camera | Set the animation scene’s active camera. Use a local camera with single-user data or use **Set Viewport Overlay**. |
+| Playback media disappears after reopening | Run **Build Playback** from the drawing workspace. |
+| Blender 4.3 blocks return from a tracing scene | Save the file and restart Blender. Then reopen the `.blend`. |

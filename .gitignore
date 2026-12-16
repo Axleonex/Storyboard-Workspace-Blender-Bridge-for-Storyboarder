@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+dist/
+.planning/evidence/runtime/
+.planning/qualification/upstream/
+*.blend1
+*.blend2

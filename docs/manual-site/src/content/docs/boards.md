@@ -1,0 +1,40 @@
+---
+title: Arrange and time boards
+description: Select, reorder, duplicate, delete, and retime storyboard boards.
+---
+
+### Timeline and Cards
+
+Use the menu in the filmstrip header to switch between **Timeline** and **Cards**.
+
+- **Timeline** shows each card at its position and duration. Scrub the playhead to select and display the board at that frame. Outside the board ranges, the last selected board stays visible.
+- **Cards** shows equal-width thumbnails. Click a card to select it. Use the mouse wheel over the cards or the header arrows to page through the set.
+- **Fit Boards** frames the entire sequence in the Timeline. The filmstrip’s refresh button and **Desk → Refresh Thumbnails** render new previews from your artwork.
+
+Turn on **Desk → Settings → Disable Automatic Timeline Board Display** to keep manual selection while scrubbing. The scene remembers this setting in the `.blend`.
+
+### Board panel
+
+Open **Desk → Board** to edit the selected board.
+
+| Control | Result |
+| --- | --- |
+| Arrows beside **Board X of Y** | Select the previous or next board and seek to its start frame. |
+| **Name**, **Notes**, **Dialogue** | Edit the fields, then click **Apply Text Edits**. Apply them before closing Blender to keep the edits. |
+| **Seconds** and **Frames** | Edit either duration field. The other field and Timeline exposure update immediately. |
+| **Add board** | Create and select a blank board. |
+| **Duplicate** | Create a board with its own drawing and raster images. |
+| **Move Back** and **Move Forward** | Move the selected board one slot toward the start or end. The playhead follows it to its new start frame. |
+| **Delete board** | Confirm removal of the selected board. Blender keeps at least one board in the scene. |
+
+The **Storyboard** sidebar also offers **Previous**, **Next**, **Add**, **Duplicate**, **Delete Board**, **Move Back**, **Move Forward**, and **Board Details**. Use **Ctrl+Z** for Blender edits such as deleting a board. For a deletion already sent to Storyboarder, use the [folder recovery steps](/storyboarder-and-saving/#recover-a-board-after-folder-sync).
+
+### Set a length from the Timeline
+
+1. Move the playhead to the board you want to resize.
+2. Click the clock icon next to **Fit Boards**. Its tooltip says **Board Length**.
+3. Drag the **Frames** slider or type a frame count. The Timeline updates as you edit.
+
+If the playhead is outside every board range, **Board Length** edits the selected board. Check the board name in the popup before changing its length.
+
+Board durations use seconds and the scene frame rate. For example, two seconds at 24 fps spans 48 frames. A board with zero frames stays in **Cards** and the **Board** panel. Give it a positive duration to show it in the Timeline. Very short boards can round down to zero frames.

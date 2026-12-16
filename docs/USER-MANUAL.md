@@ -1,0 +1,241 @@
+# Storyboard Workspace user manual
+
+For add-on version **0.5.9** in Blender and Bforartists.
+
+- [Install and open the Desk](#install-and-open-the-desk)
+- [Select, time, and arrange boards](#select-time-and-arrange-boards)
+- [Draw and erase](#draw-and-erase)
+- [Review playback](#review-playback)
+- [Save and exchange projects](#save-and-exchange-projects)
+- [Place board images and trace them](#place-board-images-and-trace-them)
+- [Use boards while animating](#use-boards-while-animating)
+- [Capture a camera into a board](#capture-a-camera-into-a-board)
+- [Troubleshooting](#troubleshooting)
+
+## Install and open the Desk
+
+Get the ZIP that matches your Blender version from [GitHub Releases](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases) or [build it from source](../README.md#build-from-source).
+
+| Host version | Installer | Where to install |
+| --- | --- | --- |
+| Blender 4.2 through 5.x | Extension ZIP | **Edit → Preferences → Get Extensions → menu → Install from Disk** |
+| Blender 4.0 or 4.1 | Legacy add-on ZIP | **Edit → Preferences → Add-ons → Install** |
+
+1. Select the ZIP in the installer and enable **Storyboard Workspace** if prompted.
+2. Hover over a 3D viewport and press **N**. Open the **Storyboard** sidebar tab.
+3. Choose **New Storyboard** to start with one blank board. Choose **Import Storyboarder Scene** to open an existing `.storyboarder` project.
+4. In the **Storyboarder Desk** workspace, select **Draw** and make a stroke. Use **Desk → Saving → Save .blend** to save your working project.
+
+Generate a practice project with [the demo script](../README.md#generate-a-practice-project). Import its `demo.storyboarder` file with the adjacent `images/` folder.
+
+### Find your way around
+
+| Location | Use |
+| --- | --- |
+| **Storyboarder Desk** workspace tab | Draw in the main viewport and select boards in the filmstrip below it. |
+| **N → Desk** in the Desk viewport | Edit board details, select drawing tools, use references, and save. |
+| **N → Storyboard** in the main viewport | Open the board list, select boards, draw, save, or reopen the Desk. |
+| **Storyboard Playback** workspace tab | Review the board sequence with imported audio in the Video Sequencer. |
+
+To return to the Desk, click the **Storyboarder Desk** tab. If the tab is missing, click **Reopen Storyboard Deck** under **Save Storyboard .blend** in the **Storyboard** sidebar. The button also switches to an existing Desk tab. **F3 → Open Storyboard Desk** is another way to open it.
+
+When you reopen a saved `.blend`, select the storyboard scene before opening the Desk if another scene is active.
+
+## Select, time, and arrange boards
+
+### Timeline and Cards
+
+Use the menu in the filmstrip header to switch between **Timeline** and **Cards**.
+
+- **Timeline** shows each card at its position and duration. Scrub the playhead to select and display the board at that frame. Outside the board ranges, the last selected board stays visible.
+- **Cards** shows equal-width thumbnails. Click a card to select it. Use the mouse wheel over the cards or the header arrows to page through the set.
+- **Fit Boards** frames the entire sequence in the Timeline. The filmstrip’s refresh button and **Desk → Refresh Thumbnails** render new previews from your artwork.
+
+Turn on **Desk → Settings → Disable Automatic Timeline Board Display** to keep manual selection while scrubbing. The scene remembers this setting in the `.blend`.
+
+### Board panel
+
+Open **Desk → Board** to edit the selected board.
+
+| Control | Result |
+| --- | --- |
+| Arrows beside **Board X of Y** | Select the previous or next board and seek to its start frame. |
+| **Name**, **Notes**, **Dialogue** | Edit the fields, then click **Apply Text Edits**. Apply them before closing Blender to keep the edits. |
+| **Seconds** and **Frames** | Edit either duration field. The other field and Timeline exposure update immediately. |
+| **Add board** | Create and select a blank board. |
+| **Duplicate** | Create a board with its own drawing and raster images. |
+| **Move Back** and **Move Forward** | Move the selected board one slot toward the start or end. The playhead follows it to its new start frame. |
+| **Delete board** | Confirm removal of the selected board. Blender keeps at least one board in the scene. |
+
+The **Storyboard** sidebar also offers **Previous**, **Next**, **Add**, **Duplicate**, **Delete Board**, **Move Back**, **Move Forward**, and **Board Details**. Use **Ctrl+Z** for Blender edits such as deleting a board. For a deletion already sent to Storyboarder, use the [folder recovery steps](#recover-a-board-after-folder-sync).
+
+### Set a length from the Timeline
+
+1. Move the playhead to the board you want to resize.
+2. Click the clock icon next to **Fit Boards**. Its tooltip says **Board Length**.
+3. Drag the **Frames** slider or type a frame count. The Timeline updates as you edit.
+
+If the playhead is outside every board range, **Board Length** edits the selected board. Check the board name in the popup before changing its length.
+
+Board durations use seconds and the scene frame rate. For example, two seconds at 24 fps spans 48 frames. A board with zero frames stays in **Cards** and the **Board** panel. Give it a positive duration to show it in the Timeline. Very short boards can round down to zero frames.
+
+## Draw and erase
+
+1. Select the board you want to draw on.
+2. Click **Desk → Drawing tools → Draw**. In the **Storyboard** sidebar, use **Draw on Active Board**.
+3. Draw with Blender’s native Grease Pencil brush. Click **Erase** to use the native eraser.
+4. Click **Refresh Thumbnails** when you want the filmstrip to show your latest drawing.
+
+Scrubbing onto another board can show its orange selection outline in Object Mode. Click **Draw** to enter Draw Mode on that board. Stop playback before drawing or erasing.
+
+| Control | Use |
+| --- | --- |
+| **Size** and **Strength** | Set the active brush size and strength where the drawing controls expose them. |
+| Pen pressure icons | Toggle pressure for size or strength on brushes that support those settings. |
+| **Ink** | Change the active material’s ink color when the field is available. |
+| **Fit** | Restore the camera-aligned view of the board. |
+| **Show guides** | Toggle Blender viewport overlays in the drawing viewport. |
+
+Use Blender’s brush shelf to select brushes. Imported images and camera captures sit behind the board’s Grease Pencil drawing. The `.blend` retains editable ink. Storyboarder receives rendered artwork.
+
+## Review playback
+
+| What to review | Where to play |
+| --- | --- |
+| Board cuts and timing on the drawing canvas | Press **Play** in the Desk Timeline. Stop playback to return to the selected drawing board. |
+| The sequence with imported audio | Click **Playback** in the Desk or **Build Playback** in the **Storyboard** sidebar. |
+
+**Build Playback** renders board images and adds imported audio in the **Storyboard Playback** tab. Hover over the Sequencer and press **Space**. Audio starts with its board and can continue over the next cut.
+
+Click your drawing workspace tab or **Return to Boards** in the Sequencer header to go back. Rebuild after changing artwork or timing. The command updates the same playback tab.
+
+Edits to preview strips stay in the preview. Use the **Board** panel to change the storyboard’s actual timing or order. If the preview media is missing after reopening Blender, run **Build Playback** again.
+
+## Save and exchange projects
+
+| Goal | Command | Result |
+| --- | --- | --- |
+| Keep editable work | **Save .blend** | Saves editable strokes, board data, and packed media. |
+| Update one board’s artwork | **Save Board to Storyboarder** | Writes a rendered Fill layer to the original project. |
+| Update the original project | **Save to Folder** | Publishes board order, durations, applied text edits, and artwork. |
+| Share a separate copy | **Export Storyboarder copy** | Writes a new `.storyboarder` project and its media. |
+
+Find **Save .blend** and **Save to Folder** under **Desk → Saving**. Find the other two commands under **Desk → Import / capture / export**.
+
+### Bring a project into Blender
+
+1. Keep the `.storyboarder` file beside its `images/` folder and any linked media.
+2. Choose **Import Storyboarder Scene** and select the `.storyboarder` file.
+3. Review any import warnings in the **Storyboard** sidebar. Save a `.blend` for your editable work.
+
+The import brings in board order, timing, notes, dialogue, supported raster artwork, and available audio. The add-on uses the supplied composite when the project has one.
+
+### Send edits to the original Storyboarder folder
+
+1. Save and close the project in Storyboarder.
+2. In Blender, apply any pending text edits.
+3. Pick **Save Board to Storyboarder** for one board’s artwork or **Save to Folder** for the whole project.
+4. Confirm the target project and wait for the save status.
+5. Reopen the original `.storyboarder` file in Storyboarder to see the edits.
+
+**Save Board to Storyboarder** keeps the board’s order, timing, and text in the original file. It saves a backup manifest and keeps the earlier artwork files.
+
+**Save to Folder** works on local Windows drives with Recycle Bin support. It adds new boards, keeps unchanged artwork, and renders changed artwork into a Fill layer. **Enable Folder Autosave** uses the same rules after about seven seconds without edits. Close Storyboarder while it runs. Use **Pause Folder Autosave** before editing in Storyboarder. Enable it again after reopening the `.blend` if you want it active.
+
+> **Folder sync carries over deletions.** The next folder save removes deleted boards from the original Storyboarder project. Use one `.storyboarder` file per folder for this workflow.
+
+### Bring later Storyboarder edits back into Blender
+
+1. Save the project in Storyboarder and close it.
+2. Save a `.blend` for any Blender drawing you want to keep.
+3. Run **Import Storyboarder Scene** on the updated `.storyboarder` file.
+
+The import creates a new storyboard scene. Use that scene to continue the file exchange. If the original file changed after import, Blender blocks an older scene from writing over it. The workflow updates through saves and reimports.
+
+### Export a separate Storyboarder copy
+
+1. Choose **Export Storyboarder copy** in the Desk.
+2. Enter a destination folder that does not exist yet.
+3. Review the flattening notice and acknowledge it to export.
+4. In Storyboarder, open `storyboard.storyboarder` from that new folder.
+
+The folder contains the project, its `images/` and audio, a numbered PNG `sequence/`, and `manifest.json`. Keep the folder together when moving or sharing it. The manifest records the Blender board names. Storyboarder generates its own shot labels.
+
+Export combines native ink and raster artwork into board images. Keep the `.blend` for editable Grease Pencil strokes. For linked artwork or Shot Generator boards, use a separate copy when in-place artwork saves are unavailable. That copy carries the rendered artwork. Editable Shot Generator data stays in the original Storyboarder project.
+
+### Recover a board after folder sync
+
+1. Pause folder autosave and close Storyboarder.
+2. Use **Open recovery backup** or **Open recovery backups** in **Desk → Saving**.
+3. Make a separate copy of the current Storyboarder folder.
+4. In that copy, replace the `.storyboarder` file with the backup manifest.
+5. Copy missing items from the backup `images/` folder into the recovery copy’s `images/` folder.
+6. Open the recovery copy in Storyboarder and verify the board and its media.
+
+The backup folder is `.storyboard-workspace-backups` under the source project folder. Folder sync sends a copy of the previous manifest to the Windows Recycle Bin. It also recycles media used only by deleted boards. You can restore those media files to their original paths.
+
+## Place board images and trace them
+
+Open **Desk → Scene reference / tracing**. The **3D Scene** field selects an existing Blender scene for the images or tracing. Leave it blank to create a scene. **Reference opacity** sets visibility. **Reference scale** sets size in 3D space.
+
+| Command | Result |
+| --- | --- |
+| **Add Board Image** | Places a movable still image of the selected board in the scene. |
+| **Add All Board Images** | Places the boards side by side as separate still images. |
+| **Trace with Grease Pencil** | Places the board image and opens a separate Grease Pencil object for tracing. |
+
+In the destination scene, move, rotate, or resize the images as Blender image empties. Select an image and click **Trace selected reference** in the Desk sidebar to trace it. Use **Return to storyboard** to go back to the source scene. The trace stays in the destination scene.
+
+## Use boards while animating
+
+1. Open **Desk → Scene reference / tracing → Reference While Animating**.
+2. Select the Blender scene where you animate. If your motion is in an FBX, import it into that scene first.
+3. Click **Set Camera Background** or **Set Viewport Overlay**.
+4. Scrub or play the animation scene’s Timeline to display the board at each cut.
+
+**Set Camera Background** displays boards behind scene objects in camera view. Use an active, local camera object and camera data used only by that camera. **Set Viewport Overlay** displays the board over the viewport while you work or orbit. Both modes stay out of the final render.
+
+In the animation scene’s **N → Storyboard → Storyboard Reference** panel, use these controls.
+
+| Control | Use |
+| --- | --- |
+| **Storyboard** | Choose the source scene that contains your boards. |
+| **Display** | Switch between Camera Background and Viewport Overlay. |
+| **Refresh Reference Images** | Rebuild the snapshots after editing a board or changing the animation scene’s frame rate. |
+| **Enable References** or **Disable References** | Show or hide the timed references. |
+| **Start Frame** | Set where the first board starts in the animation scene. |
+| **Set Timeline Range to Boards** | Fit the animation scene’s playback range to the storyboard. |
+| **Opacity**, **Scale**, **Offset** | Adjust the visibility, size, and position of the reference. |
+| **Timeline Thumbnails** | Show or hide reference cards over the animation Timeline. |
+| **Show Camera View** | Switch the viewport to camera view in Camera Background mode. |
+
+The active reference follows the animation scene’s frame rate and the board durations. It disappears outside the board range. Save the `.blend` to retain the packed reference images and settings.
+
+## Capture a camera into a board
+
+1. Set up a separate Blender staging scene and camera. Move that scene to the frame you want to capture.
+2. Select the storyboard board that should receive the image.
+3. Open **Desk → Import / capture / export** and choose the **Staging Scene** and **Staging Camera**.
+4. Click **Capture camera**. In the **Storyboard** sidebar, the same action is **Capture Staging Camera**.
+
+The capture renders a still frame as the board’s reference image. The board retains its separate Grease Pencil ink. Capture again after changing the staging scene to update the still.
+
+## Troubleshooting
+
+| Symptom | What to do |
+| --- | --- |
+| The Desk tab is gone | Select your storyboard scene. Use **N → Storyboard → Reopen Storyboard Deck** or **F3 → Open Storyboard Desk**. |
+| The board has an orange outline and the pen draws nothing | Stop playback. Click **Draw** to enter Grease Pencil Draw Mode on the selected board. |
+| Scrubbing leaves the same board visible | Check **Disable Automatic Timeline Board Display** and scrub inside a board’s exposure. |
+| A board is missing from the Timeline | Find it in **Cards** and give it a positive duration. Use **Fit Boards** if the exposure is outside the visible range. |
+| The filmstrip shows old artwork | Click **Refresh Thumbnails**. For the animation scene, use **Refresh Reference Images**. |
+| The Board panel shows **Refresh Board Details** | Click it to load the selected board’s fields. |
+| A board reports a missing image | Select it. In **N → Storyboard**, use the visible **Relink** action and select the original image or replacement. |
+| Save or export reports missing audio | Restore the original audio in the source media folder. Reimport if needed. |
+| The source file changed since import | Reimport the current `.storyboarder` file before saving back to that folder. Save an editable `.blend` for any Blender work first. |
+| Folder sync is unavailable | Import from a local Windows drive with Recycle Bin support. For a standalone project, use **Export Storyboarder copy**. |
+| Camera Background asks for a camera | Set the animation scene’s active camera. Use a local camera with single-user data or use **Set Viewport Overlay**. |
+| Playback media disappears after reopening | Run **Build Playback** from the drawing workspace. |
+| Blender 4.3 blocks return from a tracing scene | Save the file and restart Blender. Then reopen the `.blend`. [Compatibility notes](COMPATIBILITY.md) |
+
+See [compatibility notes](COMPATIBILITY.md) for Windows host checks and the Blender 4.3 tracing workaround.

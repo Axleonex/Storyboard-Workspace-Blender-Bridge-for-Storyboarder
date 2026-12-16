@@ -1,0 +1,14 @@
+schema_version = "1.0.0"
+id = "storyboarder_workspace"
+version = "0.5.9"
+name = "Storyboard Workspace"
+tagline = "Storyboard desk with drawing, filmstrip and 3D tracing"
+maintainer = "Storyboarder Porter contributors"
+type = "add-on"
+tags = ["Animation", "3D View"]
+blender_version_min = "4.2.0"
+blender_version_max = "6.0.0"
+license = ["SPDX:GPL-3.0-or-later"]
+[permissions]
+files = "Import copied storyboard media and save/export requested artwork"
+

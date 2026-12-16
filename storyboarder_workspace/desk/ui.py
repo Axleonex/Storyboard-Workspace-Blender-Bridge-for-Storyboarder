@@ -1,0 +1,323 @@
+"""Native storyboard controls; pen, text input and keyboard stay in Blender."""
+import bpy
+from ..drawing.adapter import PAINT_MODE, brush_kind
+from ..host.workspace import document
+from ..persistence.save import label
+from .playhead import active as timeline_board, playing
+from .workspace import is_desk
+
+
+def _available(name):
+    try:
+        category, operator = name.split('.')
+        getattr(getattr(bpy.ops, category), operator).get_rna_type()
+        return True
+    except (AttributeError, RuntimeError):
+        return False
+
+
+def _button(layout, name, **kwargs):
+    return layout.operator(name, **kwargs) if _available(name) else None
+
+
+def _drawing_brush(context):
+    if not context.object or context.object.mode != PAINT_MODE:
+        return None
+    paint = getattr(context.tool_settings, 'gpencil_paint', None)
+    return paint.brush if paint else None
+
+
+def _board_position(scene, project):
+    selected = timeline_board(scene) or project.active_id
+    return next(((index, board) for index, board in enumerate(project.boards) if board.id == selected), None)
+
+
+class DeskPanel:
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = 'Desk'
+
+    @classmethod
+    def poll(cls, context):
+        return is_desk(context)
+
+
+class SB_PT_desk(DeskPanel, bpy.types.Panel):
+    bl_label = 'Storyboard Desk'
+    bl_idname = 'SB_PT_desk'
+    bl_order = -10
+
+    def draw(self, context):
+        layout = self.layout
+        scene = context.scene
+        if scene.get('sb_preview'):
+            layout.operator('storyboard.return_to_boards', icon='BACK')
+            return
+        if not scene.get('sb_document'):
+            if getattr(scene, 'sb_desk_source', None):
+                layout.label(text='Scene reference / tracing', icon='SCENE_DATA')
+                layout.operator('storyboard.desk_return', text='Return to storyboard', icon='BACK')
+                layout.operator('storyboard.desk_trace', text='Trace selected reference', icon='GREASEPENCIL')
+                layout.prop(scene, 'sb_desk_reference_opacity')
+                layout.prop(scene, 'sb_desk_reference_scale')
+                layout.label(text='Orbit freely around reference cards.')
+                layout.label(text='Tracing ink stays separate from boards.')
+                return
+            layout.label(text='Make your next sequence here.')
+            layout.operator('storyboard.new', text='New storyboard', icon='ADD')
+            layout.operator('storyboard.import_scene', text='Import Storyboarder scene', icon='IMPORT')
+            _button(layout, 'storyboard.desk_return', text='Return to storyboard', icon='BACK')
+            return
+        try:
+            project = document(scene)
+            layout.label(text=project.title, icon='GREASEPENCIL')
+            layout.operator('storyboard.preview', text='Playback', icon='PLAY')
+            _button(layout, 'storyboard.desk_refresh', text='Refresh thumbnails', icon='FILE_REFRESH')
+        except Exception as exc:
+            layout.label(text=str(exc), icon='ERROR')
+
+
+class SB_PT_desk_settings(DeskPanel, bpy.types.Panel):
+    bl_label = 'Settings'
+    bl_idname = 'SB_PT_desk_settings'
+    bl_parent_id = 'SB_PT_desk'
+    bl_options = {'DEFAULT_CLOSED'}
+
+    @classmethod
+    def poll(cls, context):
+        return is_desk(context) and bool(context.scene.get('sb_document'))
+
+    def draw(self, context):
+        self.layout.prop(context.scene, 'sb_desk_disable_timeline_display')
+
+
+class SB_PT_desk_drawing(DeskPanel, bpy.types.Panel):
+    bl_label = 'Drawing tools'
+    bl_idname = 'SB_PT_desk_drawing'
+    bl_parent_id = 'SB_PT_desk'
+
+    @classmethod
+    def poll(cls, context):
+        return is_desk(context) and bool(context.scene.get('sb_document'))
+
+    def draw(self, context):
+        layout = self.layout
+        row = layout.row(align=True)
+        row.operator('storyboard.desk_tool', text='Draw', icon='GREASEPENCIL').action = 'DRAW'
+        row.operator('storyboard.desk_tool', text='Erase', icon='BRUSH_DATA').action = 'ERASE'
+        row.operator('storyboard.desk_fit', text='Fit', icon='VIEW_CAMERA')
+        brush = _drawing_brush(context)
+        if brush:
+            layout.label(text=brush.name)
+            row = layout.row(align=True)
+            size = 'size'
+            if hasattr(brush, 'unprojected_size') and brush.use_locked_size == 'SCENE' and brush_kind(brush) == 'DRAW':
+                size = 'unprojected_size'
+            row.prop(brush, size, text='Size')
+            row.prop(brush, 'use_pressure_size', text='', icon='STYLUS_PRESSURE')
+            row = layout.row(align=True)
+            row.prop(brush, 'strength', text='Strength', slider=True)
+            row.prop(brush, 'use_pressure_strength', text='', icon='STYLUS_PRESSURE')
+            obj = context.object
+            material = obj.active_material
+            if material and material.is_grease_pencil and brush_kind(brush) == 'DRAW':
+                layout.prop(material.grease_pencil, 'color', text='Ink')
+        else:
+            layout.label(text='Choose Draw to use native pen input.')
+        layout.prop(context.space_data.overlay, 'show_overlays', text='Show guides')
+
+
+class SB_PT_desk_details(DeskPanel, bpy.types.Panel):
+    bl_label = 'Board'
+    bl_idname = 'SB_PT_desk_details'
+    bl_parent_id = 'SB_PT_desk'
+    bl_order = -5
+
+    @classmethod
+    def poll(cls, context):
+        return is_desk(context) and bool(context.scene.get('sb_document'))
+
+    def draw(self, context):
+        layout = self.layout
+        scene = context.scene
+        try:
+            project = document(scene)
+            position = _board_position(scene, project)
+            if position is None:
+                layout.label(text='Add a board to start.')
+                layout.operator('storyboard.add', text='Add board', icon='ADD')
+                return
+            index, board = position
+            can_edit = not playing(scene)
+            has_previous = index > 0
+            has_next = index + 1 < len(project.boards)
+
+            row = layout.row(align=True)
+            previous = row.row(align=True)
+            previous.enabled = has_previous and can_edit
+            previous_board = previous.operator('storyboard.select', text='', icon='TRIA_LEFT')
+            previous_board.board_id = project.boards[max(0, index-1)].id
+            previous_board.seek_timeline = True
+            count = row.row()
+            count.alignment = 'CENTER'
+            count.label(text=f'Board {index+1} of {len(project.boards)}')
+            following = row.row(align=True)
+            following.enabled = has_next and can_edit
+            next_board = following.operator('storyboard.select', text='', icon='TRIA_RIGHT')
+            next_board.board_id = project.boards[min(len(project.boards)-1, index+1)].id
+            next_board.seek_timeline = True
+
+            if scene.sb_desk_loaded_board == project.id + ':' + board.id:
+                details = layout.column(align=True)
+                details.enabled = can_edit
+                details.prop(scene, 'sb_desk_name', text='Name')
+                details.label(text='Duration')
+                details.prop(scene, 'sb_desk_duration')
+                details.prop(scene, 'sb_desk_duration_frames')
+                details.separator()
+                details.prop(scene, 'sb_desk_notes', text='Notes')
+                details.prop(scene, 'sb_desk_dialogue')
+                apply = details.row()
+                apply.enabled = ((scene.sb_desk_name.strip() or 'Untitled board') != board.name
+                                 or scene.sb_desk_notes != board.notes or scene.sb_desk_dialogue != board.dialogue)
+                apply.operator('storyboard.desk_apply_details', text='Apply Text Edits', icon='CHECKMARK')
+                if apply.enabled:
+                    details.label(text='Text edits pending', icon='INFO')
+            elif can_edit:
+                layout.operator('storyboard.desk_refresh_details', text='Refresh Board Details', icon='FILE_REFRESH')
+            else:
+                layout.label(text='Name: ' + board.name)
+
+            layout.separator()
+            actions = layout.column(align=True)
+            actions.enabled = can_edit
+            row = actions.row(align=True)
+            row.operator('storyboard.add', text='Add board', icon='ADD')
+            row.operator('storyboard.duplicate', text='Duplicate', icon='DUPLICATE')
+            row = actions.row(align=True)
+            back = row.row(align=True)
+            back.enabled = has_previous
+            back.operator('storyboard.move', text='Move Back').delta = -1
+            forward = row.row(align=True)
+            forward.enabled = has_next
+            forward.operator('storyboard.move', text='Move Forward').delta = 1
+            delete = actions.row()
+            delete.enabled = len(project.boards) > 1
+            delete.operator('storyboard.desk_delete', text='Delete board', icon='TRASH')
+        except Exception as exc:
+            layout.label(text=str(exc), icon='ERROR')
+
+
+class SB_PT_desk_scene(DeskPanel, bpy.types.Panel):
+    bl_label = 'Scene reference / tracing'
+    bl_idname = 'SB_PT_desk_scene'
+    bl_parent_id = 'SB_PT_desk'
+    bl_options = {'DEFAULT_CLOSED'}
+
+    @classmethod
+    def poll(cls, context):
+        return is_desk(context) and bool(context.scene.get('sb_document'))
+
+    def draw(self, context):
+        layout = self.layout
+        scene = context.scene
+        if hasattr(scene, 'sb_desk_target'):
+            layout.prop(scene, 'sb_desk_target', text='3D Scene')
+            if not scene.sb_desk_target:
+                layout.label(text='Leave blank to create a scene.')
+            layout.prop(scene, 'sb_desk_reference_opacity')
+            layout.prop(scene, 'sb_desk_reference_scale')
+        op = _button(layout, 'storyboard.desk_send', text='Add Board Image', icon='SCENE_DATA')
+        if op:
+            op.all_boards = False
+        op = _button(layout, 'storyboard.desk_send', text='Add All Board Images', icon='DUPLICATE')
+        if op:
+            op.all_boards = True
+        _button(layout, 'storyboard.desk_trace', text='Trace with Grease Pencil', icon='GREASEPENCIL')
+        layout.separator()
+        from ..reference.ui import draw_launch
+        draw_launch(layout, scene)
+
+
+class SB_PT_desk_exchange(DeskPanel, bpy.types.Panel):
+    bl_label = 'Import / capture / export'
+    bl_idname = 'SB_PT_desk_exchange'
+    bl_parent_id = 'SB_PT_desk'
+    bl_options = {'DEFAULT_CLOSED'}
+
+    @classmethod
+    def poll(cls, context):
+        return is_desk(context) and bool(context.scene.get('sb_document'))
+
+    def draw(self, context):
+        layout = self.layout
+        row = layout.row(align=True)
+        row.operator('storyboard.new', text='New', icon='ADD')
+        row.operator('storyboard.import_scene', text='Import', icon='IMPORT')
+        layout.prop(context.scene, 'sb_source_scene')
+        layout.prop(context.scene, 'sb_source_camera')
+        layout.operator('storyboard.capture', text='Capture camera', icon='RENDER_STILL')
+        layout.operator('storyboard.export_scene', text='Export Storyboarder copy', icon='EXPORT')
+        if document(context.scene).source_path:
+            layout.operator('storyboard.write_source_board', icon='FILE_TICK')
+
+
+class SB_PT_desk_saving(DeskPanel, bpy.types.Panel):
+    bl_label = 'Saving'
+    bl_idname = 'SB_PT_desk_saving'
+    bl_parent_id = 'SB_PT_desk'
+    bl_order = 100
+
+    @classmethod
+    def poll(cls, context):
+        return is_desk(context) and bool(context.scene.get('sb_document'))
+
+    def draw(self, context):
+        from .folder_save import draw_folder_save
+
+        scene = context.scene
+        self.layout.label(text=label(scene), icon='FILE_BLEND')
+        self.layout.operator('storyboard.save', text='Save .blend', icon='FILE_TICK')
+        try:
+            draw_folder_save(self.layout, scene, document(scene))
+        except (ReferenceError, ValueError) as exc:
+            self.layout.label(text=str(exc), icon='ERROR')
+
+
+def draw_header(self, context):
+    if not is_desk(context):
+        return
+    layout = self.layout
+    if context.scene.get('sb_document'):
+        try:
+            project = document(context.scene)
+            layout.separator()
+            position = _board_position(context.scene, project)
+            if position:
+                layout.label(text=f'Board {position[0]+1} of {len(project.boards)}')
+            row = layout.row(align=True)
+            row.operator('storyboard.desk_tool', text='Draw').action = 'DRAW'
+            row.operator('storyboard.desk_tool', text='Erase').action = 'ERASE'
+            row.operator('storyboard.desk_fit', text='Fit')
+            layout.operator('storyboard.save', text='', icon='FILE_TICK')
+        except Exception:
+            layout.label(text='Storyboard needs repair', icon='ERROR')
+    else:
+        layout.operator('storyboard.new', text='New storyboard', icon='ADD')
+        _button(layout, 'storyboard.desk_return', text='Return to storyboard', icon='BACK')
+
+
+CLASSES = (SB_PT_desk, SB_PT_desk_details, SB_PT_desk_drawing, SB_PT_desk_scene,
+           SB_PT_desk_exchange, SB_PT_desk_settings, SB_PT_desk_saving)
+
+
+def register():
+    for cls in CLASSES:
+        bpy.utils.register_class(cls)
+    bpy.types.VIEW3D_HT_header.append(draw_header)
+
+
+def unregister():
+    bpy.types.VIEW3D_HT_header.remove(draw_header)
+    for cls in reversed(CLASSES):
+        bpy.utils.unregister_class(cls)
