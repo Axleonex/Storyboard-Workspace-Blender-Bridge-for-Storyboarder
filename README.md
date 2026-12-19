@@ -1,23 +1,34 @@
 # Storyboard Workspace - Blender Bridge for Storyboarder
 
-Draw a storyboard in Blender or Bforartists, time each shot, and play the sequence with audio. Start with a blank board or import a `.storyboarder` project from Wonder Unit Storyboarder. You can send your edits back to Storyboarder or keep working in Blender.
+**Storyboard Workspace** connects Blender and Bforartists with **Storyboarder**, Wonder Unit’s free desktop app. Import a `.storyboarder` project, sketch over a board with Grease Pencil, adjust how long each shot lasts, then export the sequence back to Storyboarder.
 
-[**Download the latest release**](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/latest) · [Install](#install) · [User manual](docs/USER-MANUAL.md) · [Compatibility](docs/COMPATIBILITY.md)
+[**Download the Blender add-on**](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/latest) · [Installation](#install) · [User manual](docs/USER-MANUAL.md) · [Compatibility](docs/COMPATIBILITY.md)
 
-![Blender’s Storyboarder Desk in Grease Pencil Draw Mode with a red plane crossing the mountains. The second of three boards is selected at frame 55.](docs/screenshots/storyboarder-desk.png)
+You can also start with a blank board and work entirely in Blender. The Storyboarder desktop app is optional.
 
-*In this 24 fps sequence, the flyby lasts 2 seconds (48 frames). Edit either value in the Board panel and the other updates immediately. Scrub the Timeline to see the board at each frame.*
+[Download Storyboarder](https://github.com/wonderunit/storyboarder/releases/latest) · [Wonder Unit’s website](https://wonderunit.com/storyboarder/) · [Storyboarder on GitHub](https://github.com/wonderunit/storyboarder)
+
+## The same shot in both apps
+
+| Blender with Storyboard Workspace | Wonder Unit Storyboarder |
+| --- | --- |
+| [![Blender shows the red plane in Grease Pencil Draw Mode with the second board selected on the Timeline.](docs/screenshots/storyboarder-desk.png)](docs/screenshots/storyboarder-desk.png) | [![Storyboarder shows the exported flyby as shot 2A, with all three boards in the filmstrip.](docs/screenshots/storyboarder-app.jpg)](docs/screenshots/storyboarder-app.jpg) |
+
+The second board in *Mountain Mail* lasts **2 seconds at 24 fps**. After export, Storyboarder shows the same 48 frames and the pilot’s line, “I see the pass!” Click either screenshot to see the controls at full size.
 
 ## Install
 
-Download the **0.5.9** ZIP for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
+Download **Storyboard Workspace 0.5.9** for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
 
 | Blender version | Installer | Preferences |
 | --- | --- | --- |
 | 4.2 through 5.x | [Download extension ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.9/storyboarder_workspace-0.5.9.zip) | **Get Extensions → ▾ → Install from Disk** |
 | 4.0 or 4.1 | [Download legacy ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.9/storyboarder_workspace-0.5.9-legacy.zip) | **Add-ons → Install** |
 
-Enable **Storyboard Workspace**. In the 3D viewport, press **N** and open the **Storyboard** sidebar. Click **New Storyboard** or **Import Storyboarder Scene**. The add-on opens the **Storyboarder Desk** workspace.
+Enable **Storyboard Workspace**. In the 3D Viewport, press **N** and open the **Storyboard** tab.
+
+- **Starting from scratch?** Choose **New Storyboard** to open the Desk with a blank board.
+- **Already using Storyboarder?** Save and close the project in Storyboarder. Choose **Import Storyboarder Scene** in Blender and select your `.storyboarder` file. Keep its `images/` folder beside it.
 
 ## From the first board to playback
 
@@ -26,15 +37,20 @@ Enable **Storyboard Workspace**. In the 3D viewport, press **N** and open the **
 | [![The Storyboard sidebar lists three shots with First light selected beside the mountain lookout.](docs/screenshots/storyboard-sidebar.png)](docs/screenshots/storyboard-sidebar.png) | [![The Storyboard Playback tab shows the final shot above three image strips and an audio strip.](docs/screenshots/storyboard-playback.png)](docs/screenshots/storyboard-playback.png) |
 | Select a board in the **Storyboard** sidebar. **Reopen Storyboard Deck** takes you back to the Desk. | Click **Playback** in the Desk. Press **Space** over the Sequencer to play, then click **Return to Boards** to edit. |
 
-In the Desk, choose **Draw** or **Erase** to use native Grease Pencil tools. Add notes and dialogue, then click **Apply Text Edits**. Use **Move Back** or **Move Forward** to reorder shots. Rebuild playback after editing the boards.
+1. **Draw.** In the Desk, choose **Draw** or **Erase** to use Blender’s Grease Pencil tools. Add notes and dialogue, then click **Apply Text Edits**.
+2. **Time the shot.** Change **Seconds** or **Frames** in the Board panel. Both values update together. Scrub the Timeline to see the board at each frame.
+3. **Review the sequence.** Use **Move Back** or **Move Forward** to reorder shots. Click **Playback** again after editing to rebuild the preview.
 
 To plan a 3D shot, [use boards as references](docs/USER-MANUAL.md#place-board-images-and-trace-them), trace over them, or [show a timed overlay while animating](docs/USER-MANUAL.md#use-boards-while-animating). You can also [capture a staging camera](docs/USER-MANUAL.md#capture-a-camera-into-a-board) as the selected board’s reference image.
 
-## Save and share
+## Bring your edits back to Storyboarder
 
-Save a `.blend` to keep editable Grease Pencil strokes. To continue in Storyboarder, export a separate project or save changes back to the imported folder. Folder sync requires a local Windows drive with Recycle Bin support.
+Save a `.blend` first to keep your Grease Pencil strokes editable. Storyboarder receives the drawings as images.
 
-The [exchange and recovery guide](docs/USER-MANUAL.md#save-and-exchange-projects) explains when to use **Save .blend**, **Save Board to Storyboarder**, **Save to Folder**, and **Export Storyboarder copy**. It also describes what happens to deleted boards.
+- **Create a separate copy.** In the Desk, choose **Import / capture / export → Export Storyboarder copy**. Pick a new folder, then open `storyboard.storyboarder` from that folder in Storyboarder.
+- **Update the original project.** Close the project in Storyboarder, then choose **Saving → Save to Folder** in Blender. Reopen the project in Storyboarder to see the changes. Folder sync requires a local Windows drive with Recycle Bin support. **It also removes boards you deleted in Blender.**
+
+If you edit the project in Storyboarder later, save it and import it again in Blender. See the [exchange and recovery guide](docs/USER-MANUAL.md#save-and-exchange-projects) for single-board saves, autosave, and recovering deleted boards.
 
 ## Build from source
 
