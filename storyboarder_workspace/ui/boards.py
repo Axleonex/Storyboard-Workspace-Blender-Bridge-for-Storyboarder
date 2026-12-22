@@ -40,9 +40,11 @@ class SB_PT_boards(bpy.types.Panel):
         delete = layout.row()
         delete.enabled = len(project.boards) > 1 and not playing(scene)
         delete.operator_context = 'INVOKE_DEFAULT'
-        delete.operator('storyboard.desk_delete', text='Delete Board', icon='TRASH')
+        delete.operator('storyboard.desk_delete', text='Delete Entire Board', icon='TRASH')
         if project.active:
+            from ..desk.ui import draw_ink_recovery
             draw_target(layout,scene,project)
+            draw_ink_recovery(layout, scene, project)
             layout.operator('storyboard.paint',icon='GREASEPENCIL')
             row = layout.row(align=True)
             back = row.row(align=True)
@@ -58,8 +60,6 @@ class SB_PT_boards(bpy.types.Panel):
                 if not bpy.data.images.get(layer.image):
                     layout.label(text='Missing image: '+layer.kind,icon='ERROR')
                     layout.operator('storyboard.relink',text='Relink '+layer.kind).layer_index=i
-            from ..desk.ui import draw_ink_recovery
-            draw_ink_recovery(layout, scene, project, follow_timeline=False)
         capture=layout.box(); capture.label(text='Optional Camera Capture')
         capture.prop(scene,'sb_source_scene'); capture.prop(scene,'sb_source_camera'); capture.operator('storyboard.capture')
         layout.operator('storyboard.preview',icon='PLAY')

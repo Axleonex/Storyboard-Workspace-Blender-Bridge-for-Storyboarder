@@ -161,9 +161,9 @@ def show_board(context, scene, project, board_id, *, seek_timeline=False, scrub=
     try:
         obj = drawing_object(scene, project, board)
     except MissingDrawing:
-        if not (scrub and allow_missing_ink):
+        if not allow_missing_ink:
             raise
-        # A paused card can still show its text and reference images. Never
+        # An empty card can still show its text and reference images. Never
         # create ink here or leave the previous card's drawing active.
         obj = None
     frame = 1
@@ -204,7 +204,7 @@ def show_board(context, scene, project, board_id, *, seek_timeline=False, scrub=
             write_document(scene, project)
         scene['sb_indicator'] = board_id
         # Auto Key would create an extra ink frame at a later Timeline cut.
-        if paint and not scrub and (frame == 1 or not scene.tool_settings.use_keyframe_insert_auto):
+        if obj is not None and paint and not scrub and (frame == 1 or not scene.tool_settings.use_keyframe_insert_auto):
             bpy.ops.object.mode_set(mode=PAINT_MODE)
     finally:
         HANDOFF = False

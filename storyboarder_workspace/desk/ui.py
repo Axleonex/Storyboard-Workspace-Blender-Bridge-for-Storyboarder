@@ -91,13 +91,12 @@ class SB_PT_desk_settings(DeskPanel, bpy.types.Panel):
         self.layout.prop(context.scene, 'sb_desk_disable_timeline_display')
 
 
-def draw_ink_recovery(layout, scene, project, *, follow_timeline):
+def draw_ink_recovery(layout, scene, project):
     from ..drawing.adapter import MissingDrawing, drawing_object
-    from .operators import drawing_target
 
     if playing(scene):
         return
-    board = drawing_target(scene, project, follow_timeline)
+    board = project.active
     if not board:
         return
     try:
@@ -110,12 +109,12 @@ def draw_ink_recovery(layout, scene, project, *, follow_timeline):
         box.label(text='Check drawing in Outliner', icon='ERROR')
         box.label(text=board.object_name)
         return
-    box.label(text=f'Missing drawing: {board.name}', icon='ERROR')
-    box.label(text='Undo to restore strokes.')
+    box.label(text=f'No sketch on {board.name}', icon='GREASEPENCIL')
     op = box.operator('storyboard.create_blank_drawing', icon='ADD')
     op.project_id = project.id
     op.board_id = board.id
-    op.follow_timeline = follow_timeline
+    op.follow_timeline = False
+    box.label(text='Or click Draw to sketch.')
 
 
 class SB_PT_desk_drawing(DeskPanel, bpy.types.Panel):
@@ -131,17 +130,21 @@ class SB_PT_desk_drawing(DeskPanel, bpy.types.Panel):
         layout = self.layout
         row = layout.row(align=True)
         row.operator('storyboard.desk_tool', text='Draw', icon='GREASEPENCIL').action = 'DRAW'
-        row.operator('storyboard.desk_tool', text='Erase', icon='BRUSH_DATA').action = 'ERASE'
-        row.operator('storyboard.desk_fit', text='Fit', icon='VIEW_CAMERA')
-        layout.operator('storyboard.desk_select_active', icon='RESTRICT_SELECT_OFF')
+        erase = row.row(align=True)
         if not playing(context.scene):
             from .filmstrip import timeline_snapshot
+            from .operators import drawing_target
+            from ..drawing.adapter import can_create_blank
 
             try:
                 snapshot, _ = timeline_snapshot(context.scene)
-                draw_ink_recovery(layout, context.scene, snapshot, follow_timeline=True)
-            except ValueError as exc:
-                layout.label(text=str(exc), icon='ERROR')
+                target = drawing_target(context.scene, snapshot, True)
+                erase.enabled = bool(target and not can_create_blank(snapshot, target))
+            except ValueError:
+                erase.enabled = False
+        erase.operator('storyboard.desk_tool', text='Erase', icon='BRUSH_DATA').action = 'ERASE'
+        row.operator('storyboard.desk_fit', text='Fit', icon='VIEW_CAMERA')
+        layout.operator('storyboard.desk_select_active', icon='RESTRICT_SELECT_OFF')
         brush = _drawing_brush(context)
         if brush:
             layout.label(text=brush.name)
@@ -202,6 +205,7 @@ class SB_PT_desk_details(DeskPanel, bpy.types.Panel):
             next_board = following.operator('storyboard.select', text='', icon='TRIA_RIGHT')
             next_board.board_id = project.boards[min(len(project.boards)-1, index+1)].id
             next_board.seek_timeline = True
+            draw_ink_recovery(layout, scene, project)
 
             if can_edit and scene.sb_desk_loaded_board != project.id + ':' + board.id:
                 layout.operator('storyboard.desk_refresh_details', text='Refresh Board Details', icon='FILE_REFRESH')
@@ -240,7 +244,8 @@ class SB_PT_desk_details(DeskPanel, bpy.types.Panel):
             forward.operator('storyboard.move', text='Move Forward').delta = 1
             delete = actions.row()
             delete.enabled = len(project.boards) > 1
-            delete.operator('storyboard.desk_delete', text='Delete board', icon='TRASH')
+            delete.operator_context = 'INVOKE_DEFAULT'
+            delete.operator('storyboard.desk_delete', text='Delete entire board', icon='TRASH')
         except Exception as exc:
             layout.label(text=str(exc), icon='ERROR')
 

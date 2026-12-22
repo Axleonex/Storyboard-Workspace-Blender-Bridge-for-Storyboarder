@@ -66,9 +66,10 @@ Open **Desk → Board** to edit the selected board.
 | **Add board** | Create and select a blank board. |
 | **Duplicate** | Create a board with its own drawing and raster images. |
 | **Move Back** and **Move Forward** | Move the selected board one slot toward the start or end. The playhead follows it to its new start frame. |
-| **Delete board** | Confirm removal of the selected board. Blender keeps at least one board in the scene. |
+| **Add Grease Pencil** | Appears when the board has no drawing. Add a blank drawing without changing the board, timing, text or imported images. |
+| **Delete entire board** | Confirm removal of the board, including its timing, text and artwork. Blender keeps at least one board in the scene. |
 
-The **Storyboard** sidebar also offers **Previous**, **Next**, **Add**, **Duplicate**, **Delete Board**, **Move Back**, **Move Forward**, and **Board Details**. Use **Ctrl+Z** for Blender edits such as deleting a board. For a deletion already sent to Storyboarder, use the [folder recovery steps](#recover-a-board-after-folder-sync).
+The **Storyboard** sidebar also offers **Previous**, **Next**, **Add**, **Duplicate**, **Delete Entire Board**, **Move Back**, **Move Forward**, and **Board Details**. Use **Ctrl+Z** for Blender edits such as deleting a board. For a deletion already sent to Storyboarder, use the [folder recovery steps](#recover-a-board-after-folder-sync).
 
 ### Set a length from the Timeline
 
@@ -86,6 +87,8 @@ Board durations use seconds and the scene frame rate. For example, two seconds a
 2. Click **Desk → Drawing tools → Draw**. In the **Storyboard** sidebar, use **Draw on Active Board**.
 3. Draw with Blender’s native Grease Pencil brush. Click **Erase** to use the native eraser.
 4. Click **Refresh Thumbnails** when you want the filmstrip to show your latest drawing.
+
+Deleting the Grease Pencil object leaves the board in place. Return to the board and click **Draw** to start a fresh sketch. **Add Grease Pencil** in the Board panel creates a blank drawing without switching tools.
 
 Pause playback before drawing. **Draw** and **Erase** select the drawing under the playhead without moving the Timeline. In **Cards** or with automatic Timeline display disabled, they use the board you selected manually.
 
@@ -235,7 +238,7 @@ The capture renders a still frame as the board’s reference image. The board re
 | A board is missing from the Timeline | Find it in **Cards** and give it a positive duration. Use **Fit Boards** if the exposure is outside the visible range. |
 | The filmstrip shows old artwork | Click **Refresh Thumbnails**. For the animation scene, use **Refresh Reference Images**. |
 | The Board panel shows **Refresh Board Details** | Click it to load the selected board’s fields. |
-| I deleted a sketch and the board has no drawing | To recover the strokes, undo the deletion or open a backup. To start over, check the board name under **Desk → Drawing tools**, click **Create Blank Drawing**, then **Draw**. This keeps the board, timing, text and imported images. |
+| I deleted a sketch and the board has no drawing | Return to the board with the arrows, cards or Timeline. Choose **Draw** to start over or **Add Grease Pencil** to leave a blank drawing before saving or exporting. To recover the old strokes, undo the deletion or open a backup. |
 | The Desk asks me to check the drawing in the Outliner | A drawing may have been renamed or unlinked. Restore its original name or scene link. The Desk blocks blank replacements when an existing drawing could belong to that board. |
 | A board reports a missing image | Select it. In **N → Storyboard**, use the visible **Relink** action and select the original image or replacement. |
 | Save or export reports missing audio | Restore the original audio in the source media folder. Reimport if needed. |

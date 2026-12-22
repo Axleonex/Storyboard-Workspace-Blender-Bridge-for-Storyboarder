@@ -8,9 +8,11 @@ description: Use Blender’s native Grease Pencil on the active storyboard board
 3. Draw with Blender’s native Grease Pencil brush. Click **Erase** to use the native eraser.
 4. Click **Refresh Thumbnails** when you want the filmstrip to show your latest drawing.
 
+Deleting the Grease Pencil object leaves the board in place. Return to the board and click **Draw** to start a fresh sketch. **Add Grease Pencil** in the Board panel creates a blank drawing without switching tools.
+
 Pause playback before drawing. **Draw** and **Erase** select the drawing under the playhead without moving the Timeline. In **Cards** or with automatic Timeline display disabled, they use the board you selected manually.
 
-If you clicked another object, use **Desk ? Drawing tools ? Select Active Board** to reselect the drawing without switching brushes. If Auto Keying is on, turn it off before editing away from frame 1 to avoid creating a separate drawing frame.
+If you clicked another object, use **Desk → Drawing tools → Select Active Board** to reselect the drawing without switching brushes. If Auto Keying is on, turn it off before editing away from frame 1 to avoid creating a separate drawing frame.
 
 | Control | Use |
 | --- | --- |

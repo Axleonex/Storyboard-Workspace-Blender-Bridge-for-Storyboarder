@@ -336,9 +336,9 @@ def select_index(context, index):
     if canvas:
         region = next((r for r in canvas.regions if r.type == 'WINDOW'), None)
         with context.temp_override(area=canvas, region=region):
-            show_board(context, context.scene, project, project.boards[index].id)
+            show_board(context, context.scene, project, project.boards[index].id, allow_missing_ink=True)
     else:
-        show_board(context, context.scene, project, project.boards[index].id)
+        show_board(context, context.scene, project, project.boards[index].id, allow_missing_ink=True)
     tag_redraw()
     return project.boards[index].id
 

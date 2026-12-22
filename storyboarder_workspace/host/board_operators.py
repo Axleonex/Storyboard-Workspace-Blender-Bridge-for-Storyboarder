@@ -54,7 +54,8 @@ class SB_OT_workspace(bpy.types.Operator):
         ensure_workspace(context)
         if scene.get('sb_document'):
             context.window.scene = scene
-            project = document(scene); show_board(context, scene, project, project.active_id)
+            project = document(scene)
+            show_board(context, scene, project, project.active_id, allow_missing_ink=True)
         return {'FINISHED'}
 
 class SB_OT_select(StoryboardPoll, bpy.types.Operator):
@@ -64,7 +65,8 @@ class SB_OT_select(StoryboardPoll, bpy.types.Operator):
     def execute(self, context):
         try:
             scene = context.scene
-            show_board(context, scene, document(scene), self.board_id, seek_timeline=self.seek_timeline)
+            show_board(context, scene, document(scene), self.board_id, seek_timeline=self.seek_timeline,
+                       allow_missing_ink=True)
             return {'FINISHED'}
         except Exception as exc:
             return fail(self, exc)
@@ -113,7 +115,7 @@ class SB_OT_move(StoryboardPoll, bpy.types.Operator):
             scene = context.scene
             project = document(scene)
             project.move(project.active_id, self.delta)
-            show_board(context, scene, project, project.active_id, seek_timeline=True)
+            show_board(context, scene, project, project.active_id, seek_timeline=True, allow_missing_ink=True)
             tag_redraw()
             return {'FINISHED'}
         except Exception as exc:
@@ -234,7 +236,7 @@ class SB_OT_return(bpy.types.Operator):
             if canvas_area(context) is None:
                 ensure_workspace(context)
                 context.window.scene = scene
-            show_board(context, scene, project, project.active_id)
+            show_board(context, scene, project, project.active_id, allow_missing_ink=True)
             return {'FINISHED'}
         except Exception as exc:
             return fail(self, exc)

@@ -119,7 +119,7 @@ def _select_frame(scene, *, paused=False):
         return False
     with context.temp_override(window=window):
         with canvas_override(context) if canvas_area(context) else nullcontext():
-            show_board(context, scene, project, board, scrub=True, allow_missing_ink=paused)
+            show_board(context, scene, project, board, scrub=True, allow_missing_ink=True)
         sync_details(scene, project=project._replace(active_id=board))
         if paused and scene.sb_desk_strip_mode == 'CARDS':
             _reveal_card(context, project, board)

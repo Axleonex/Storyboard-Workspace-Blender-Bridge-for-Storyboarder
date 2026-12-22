@@ -60,7 +60,7 @@ def drawing_object(scene, project, board):
     obj = scene.objects.get(board.object_name)
     if obj is None or obj.type != INK_OBJECT_TYPE or obj.get('sb_project') != project.id or obj.get('sb_board') != board.id:
         if can_create_blank(project, board):
-            raise MissingDrawing(f'{board.name} has no drawing. Undo the deletion or use Create Blank Drawing in Drawing tools.')
+            raise MissingDrawing(f'Open {board.name} and choose Add Grease Pencil or Draw. Use Undo to recover deleted strokes.')
         raise ValueError(f'Check the existing drawing for {board.name} in the Outliner. Expected "{board.object_name}".')
     return obj
 

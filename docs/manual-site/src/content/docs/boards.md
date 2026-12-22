@@ -26,9 +26,10 @@ Open **Desk → Board** to edit the selected board.
 | **Add board** | Create and select a blank board. |
 | **Duplicate** | Create a board with its own drawing and raster images. |
 | **Move Back** and **Move Forward** | Move the selected board one slot toward the start or end. The playhead follows it to its new start frame. |
-| **Delete board** | Confirm removal of the selected board. Blender keeps at least one board in the scene. |
+| **Add Grease Pencil** | Appears when the board has no drawing. Add a blank drawing without changing the board, timing, text or imported images. |
+| **Delete entire board** | Confirm removal of the board, including its timing, text and artwork. Blender keeps at least one board in the scene. |
 
-The **Storyboard** sidebar also offers **Previous**, **Next**, **Add**, **Duplicate**, **Delete Board**, **Move Back**, **Move Forward**, and **Board Details**. Use **Ctrl+Z** for Blender edits such as deleting a board. For a deletion already sent to Storyboarder, use the [folder recovery steps](/storyboarder-and-saving/#recover-a-board-after-folder-sync).
+The **Storyboard** sidebar also offers **Previous**, **Next**, **Add**, **Duplicate**, **Delete Entire Board**, **Move Back**, **Move Forward**, and **Board Details**. Use **Ctrl+Z** for Blender edits such as deleting a board. For a deletion already sent to Storyboarder, use the [folder recovery steps](/storyboarder-and-saving/#recover-a-board-after-folder-sync).
 
 ### Set a length from the Timeline
 

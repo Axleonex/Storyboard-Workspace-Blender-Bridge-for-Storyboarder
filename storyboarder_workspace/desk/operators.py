@@ -2,7 +2,7 @@
 import bpy
 from bpy.app.handlers import persistent
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
-from ..drawing.adapter import DRAW_TOOL, INK_OBJECT_TYPE, PAINT_MODE, brush_kind, drawing_object
+from ..drawing.adapter import DRAW_TOOL, INK_OBJECT_TYPE, MissingDrawing, PAINT_MODE, brush_kind, drawing_object
 from ..host.workspace import document, write_document, assert_target, show_board
 from .workspace import open_desk, fit_canvas, canvas_override
 from .playhead import preview_value, update_preview_text
@@ -238,34 +238,78 @@ def _drawing_request(context, follow_timeline):
     return project, board
 
 
-def select_active_board(context, *, follow_timeline=True):
-    """Resolve the click now, even if a scrub or pause is waiting for redraw."""
+def _add_grease_pencil(context, project, board, *, draw=False):
+    """Only a deliberate Add or Draw creates ink, never navigation."""
+    from ..drawing.adapter import can_create_blank, new_drawing
+    from ..persistence import save
+    from ..reference.display import tag_redraw
+    from ..host import workspace
+
+    scene = context.scene
+    if not can_create_blank(project, board):
+        raise ValueError('Check the existing drawing in the Outliner. No drawing was replaced.')
+    if workspace.HANDOFF or bpy.app.is_job_running('RENDER'):
+        raise ValueError('Wait for board switching or rendering to finish')
+    text = bpy.data.texts[scene['sb_document']]
+    if scene.library or text.library:
+        raise ValueError('Use a local editable storyboard to create a drawing')
+    with canvas_override(context):
+        if context.object and context.object.mode != 'OBJECT':
+            if bpy.ops.object.mode_set(mode='OBJECT') != {'FINISHED'}:
+                raise ValueError('Switch to Object Mode before creating a drawing')
+        previous = text.as_string()
+        ink = new_drawing(scene, project, board)
+        try:
+            project.active_id = board.id
+            project.revision += 1
+            show_board(context, scene, project, board.id, scrub=True)
+            assert_target(context, scene, project)
+            write_document(scene, project)
+            if draw:
+                activate_tool(context, 'DRAW')
+        except Exception:
+            if ink.mode != 'OBJECT':
+                bpy.ops.object.mode_set(mode='OBJECT')
+            bpy.data.objects.remove(ink, do_unlink=True)
+            if text.as_string() != previous:
+                text.from_string(previous)
+            raise
+    sync_details(scene, project=project)
+    save.STATUS[scene.name] = 'Unsaved changes'
+    tag_redraw()
+
+
+def activate_board_tool(context, action, *, follow_timeline=False):
+    """Resolve the target now, even before a pending Timeline redraw."""
     from ..reference.display import tag_redraw
 
     scene = context.scene
     project, board = _drawing_request(context, follow_timeline)
-    target = board.id
-    ink = drawing_object(scene, project, board)
+    if action != 'SELECT' and scene.tool_settings.use_keyframe_insert_auto and (
+            scene.frame_current != 1 or scene.frame_subframe):
+        raise ValueError('Turn off Auto Keying in the Timeline to edit this board at the current frame')
+    try:
+        ink = drawing_object(scene, project, board)
+    except MissingDrawing:
+        if action == 'DRAW':
+            return _add_grease_pencil(context, project, board, draw=True)
+        if action == 'ERASE':
+            raise ValueError('There are no strokes to erase. Choose Draw to start a sketch.')
+        ink = None
     layer = context.view_layer
-    if ink.name not in layer.objects or ink.hide_viewport or ink.hide_select:
+    if ink and (ink.name not in layer.objects or ink.hide_viewport or ink.hide_select):
         raise ValueError('Enable visibility and selection for the board drawing in the Outliner')
-    if (target != project.active_id or scene.get('sb_indicator') != target
+    if (ink is None or board.id != project.active_id or scene.get('sb_indicator') != board.id
             or layer.objects.active != ink or ink.hide_get() or not ink.select_get()):
         with canvas_override(context):
-            show_board(context, scene, project, target, scrub=True)
-        project.active_id = target
+            show_board(context, scene, project, board.id, scrub=True, allow_missing_ink=ink is None)
+        project.active_id = board.id
         sync_details(scene, project=project)
         tag_redraw()
-    assert_target(context, scene, project)
-
-
-def activate_board_tool(context, action, *, follow_timeline=False):
-    select_active_board(context, follow_timeline=follow_timeline)
-    scene = context.scene
-    # Auto Key would insert a separate ink frame instead of editing the board.
-    if scene.tool_settings.use_keyframe_insert_auto and (scene.frame_current != 1 or scene.frame_subframe):
-        raise ValueError('Turn off Auto Keying in the Timeline to edit this board at the current frame')
-    return activate_tool(context, action)
+    if ink is not None:
+        assert_target(context, scene, project)
+        if action != 'SELECT':
+            return activate_tool(context, action)
 
 
 class DeskDocument:
@@ -285,7 +329,7 @@ class SB_OT_desk_open(bpy.types.Operator):
             open_desk(context)
             if scene.get('sb_document'):
                 project = document(scene)
-                show_board(context, scene, project, project.active_id)
+                show_board(context, scene, project, project.active_id, allow_missing_ink=True)
             return {'FINISHED'}
         except Exception as exc:
             return _fail(self, exc)
@@ -314,7 +358,7 @@ class SB_OT_desk_select_active(DeskDocument, bpy.types.Operator):
 
     def execute(self, context):
         try:
-            select_active_board(context)
+            activate_board_tool(context, 'SELECT', follow_timeline=True)
             return {'FINISHED'}
         except Exception as exc:
             return _fail(self, exc)
@@ -322,7 +366,7 @@ class SB_OT_desk_select_active(DeskDocument, bpy.types.Operator):
 
 class SB_OT_create_blank_drawing(DeskDocument, bpy.types.Operator):
     bl_idname = 'storyboard.create_blank_drawing'
-    bl_label = 'Create Blank Drawing'
+    bl_label = 'Add Grease Pencil'
     bl_description = 'Add an empty Grease Pencil drawing to this board. Use Undo to recover deleted strokes instead'
     bl_options = {'UNDO', 'INTERNAL'}
 
@@ -331,44 +375,12 @@ class SB_OT_create_blank_drawing(DeskDocument, bpy.types.Operator):
     follow_timeline: BoolProperty(default=True, options={'HIDDEN', 'SKIP_SAVE'})
 
     def execute(self, context):
-        from ..drawing.adapter import can_create_blank, new_drawing
-        from ..persistence import save
-        from ..reference.display import tag_redraw
-        from ..host import workspace
-
-        scene = context.scene
         try:
             project, board = _drawing_request(context, self.follow_timeline)
             if (project.id, board.id) != (self.project_id, self.board_id):
                 raise ValueError('The drawing target changed. Check the board and try again.')
-            if not can_create_blank(project, board):
-                raise ValueError('Check the existing drawing in the Outliner. No drawing was replaced.')
-            if workspace.HANDOFF or bpy.app.is_job_running('RENDER'):
-                raise ValueError('Wait for board switching or rendering to finish')
-            text = bpy.data.texts[scene['sb_document']]
-            if scene.library or text.library:
-                raise ValueError('Use a local editable storyboard to create a drawing')
-            with canvas_override(context):
-                if context.object and context.object.mode != 'OBJECT':
-                    if bpy.ops.object.mode_set(mode='OBJECT') != {'FINISHED'}:
-                        raise ValueError('Switch to Object Mode before creating a drawing')
-                previous = text.as_string()
-                ink = new_drawing(scene, project, board)
-                try:
-                    project.active_id = board.id
-                    project.revision += 1
-                    show_board(context, scene, project, board.id, scrub=True)
-                    assert_target(context, scene, project)
-                    write_document(scene, project)
-                except Exception:
-                    bpy.data.objects.remove(ink, do_unlink=True)
-                    if text.as_string() != previous:
-                        text.from_string(previous)
-                    raise
-            sync_details(scene, project=project)
-            save.STATUS[scene.name] = 'Unsaved changes'
-            tag_redraw()
-            self.report({'INFO'}, f'Created a blank drawing on {board.name}. Choose Draw to sketch.')
+            _add_grease_pencil(context, project, board)
+            self.report({'INFO'}, f'Added Grease Pencil to {board.name}. Choose Draw to sketch.')
             return {'FINISHED'}
         except Exception as exc:
             return _fail(self, exc)
@@ -430,8 +442,8 @@ class SB_OT_desk_apply_details(DeskDocument, bpy.types.Operator):
 
 class SB_OT_desk_delete(DeskDocument, bpy.types.Operator):
     bl_idname = 'storyboard.desk_delete'
-    bl_label = 'Delete Active Board'
-    bl_description = 'Delete this board and its owned drawing objects; native Undo restores them'
+    bl_label = 'Delete Entire Board'
+    bl_description = 'Remove this board, its timing, text and artwork. To start a fresh sketch, delete only the Grease Pencil object'
     bl_options = {'REGISTER', 'UNDO'}
 
     def invoke(self, context, event):
@@ -449,7 +461,7 @@ class SB_OT_desk_delete(DeskDocument, bpy.types.Operator):
             project.boards.pop(index)
             project.active_id = project.boards[min(index, len(project.boards)-1)].id
             project.revision += 1
-            show_board(context, scene, project, project.active_id)
+            show_board(context, scene, project, project.active_id, allow_missing_ink=True)
             for obj in owned:
                 bpy.data.objects.remove(obj, do_unlink=True)
             self.report({'INFO'}, 'Board deleted. Use Undo to restore it')

@@ -1,4 +1,4 @@
-"""Delete just the ink, repair explicitly and verify the document across a reopen."""
+"""Navigate without ink, then add Grease Pencil explicitly or with Draw."""
 import sys
 from pathlib import Path
 import bpy
@@ -6,8 +6,8 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import storyboarder_workspace as addon
 from scripts.create_demo import create_demo
-from storyboarder_workspace.desk import playhead
-from storyboarder_workspace.drawing.adapter import add_test_stroke, drawing_object, drawing_strokes
+from storyboarder_workspace.desk import filmstrip, playhead
+from storyboarder_workspace.drawing.adapter import PAINT_MODE, add_test_stroke, drawing_object, drawing_strokes
 from storyboarder_workspace.host.workspace import assert_target, document
 from storyboarder_workspace.persistence.save import validate_art
 
@@ -47,6 +47,7 @@ def create():
 # A renamed drawing or one carrying another identity must never be replaced.
 ink.name = 'Renamed ink'
 rejected(create, 'existing')
+rejected(lambda: bpy.ops.storyboard.desk_tool(action='DRAW'), 'Outliner')
 assert len(drawing_strokes(ink)) == 1
 ink.name = target.object_name
 ink['sb_board'] = last.id
@@ -54,17 +55,32 @@ rejected(create, 'existing')
 ink['sb_board'] = target.id
 assert bpy.ops.object.delete() == {'FINISHED'}
 assert not scene.objects.get(target.object_name)
-rejected(lambda: bpy.ops.storyboard.desk_tool(action='DRAW'), 'Create Blank Drawing')
-rejected(lambda: validate_art(scene), 'Create Blank Drawing')
-assert bpy.data.texts[scene['sb_document']].as_string() == before
+# The Next arrow used to leave the sidebar stuck on the previous board.
+assert bpy.ops.storyboard.select(board_id=first.id, seek_timeline=True) == {'FINISHED'}
+assert bpy.ops.storyboard.desk_tool(action='DRAW') == {'FINISHED'}
+assert bpy.ops.storyboard.select(board_id=target.id, seek_timeline=True) == {'FINISHED'}
+assert scene.frame_current == 37
+assert document(scene).active_id == target.id
+assert scene.sb_desk_loaded_board == f'{project.id}:{target.id}'
+assert scene.sb_desk_notes == 'Stars' and scene.sb_desk_dialogue == 'Pending line'
+assert context.object is None and not scene.objects.get(target.object_name)
+assert bpy.ops.storyboard.desk_select_active() == {'FINISHED'}
 assert not scene.objects.get(target.object_name)
-
-# A failed scrub can leave the previous board selected. Resolve by the playhead.
+rejected(lambda: validate_art(scene), 'Add Grease Pencil')
+scene.sb_desk_strip_mode = 'CARDS'
+assert filmstrip.select_index(context, 2) == last.id
+assert filmstrip.select_index(context, 1) == target.id
+assert document(scene).active_id == target.id and context.object is None
+scene.sb_desk_strip_mode = 'TIMELINE'
+before = bpy.data.texts[scene['sb_document']].as_string()
 scene.frame_set(1)
 playhead.apply_pending()
+assert document(scene).active_id == first.id
 scene.frame_set(48, subframe=.25)
 playhead.apply_pending()
-assert document(scene).active_id == first.id
+assert document(scene).active_id == target.id and context.object is None
+assert not scene.objects.get(target.object_name)
+assert scene.sb_desk_notes == 'Stars'
 rejected(lambda: bpy.ops.storyboard.create_blank_drawing(
     project_id=project.id, board_id=first.id), 'target changed')
 playhead.started(scene)
@@ -118,8 +134,22 @@ assert bpy.ops.wm.save_as_mainfile(filepath=broken) == {'FINISHED'}
 assert bpy.ops.wm.open_mainfile(filepath=broken) == {'FINISHED'}
 scene = context.scene
 assert document(scene).active.notes == 'Stars'
-assert create() == {'FINISHED'}
-assert validate_art(scene)
+assert bpy.ops.storyboard.select(board_id=first.id, seek_timeline=True) == {'FINISHED'}
+scene.frame_set(48, subframe=.25)
+scene.tool_settings.use_keyframe_insert_auto = True
+rejected(lambda: bpy.ops.storyboard.desk_tool(action='DRAW'), 'Auto Keying')
+assert not scene.objects.get(target.object_name)
+scene.tool_settings.use_keyframe_insert_auto = False
+# Draw can be clicked before the Timeline selection timer has run.
 assert bpy.ops.storyboard.desk_tool(action='DRAW') == {'FINISHED'}
+assert validate_art(scene)
+assert document(scene).active_id == target.id
+assert (scene.frame_current, scene.frame_subframe) == (48, .25)
+fresh = assert_target(context, scene, document(scene))
+assert fresh.mode == PAINT_MODE and not drawing_strokes(fresh)
+assert [b.id for b in document(scene).boards] == [first.id, target.id, last.id]
+assert bpy.ops.storyboard.desk_tool(action='DRAW') == {'FINISHED'}
+assert context.object == fresh
+assert sum(obj.get('sb_role') == 'ink' and obj.get('sb_board') == target.id for obj in scene.objects) == 1
 assert document(scene).active.notes == 'Stars'
 print('STORYBOARD_INK_RECOVERY_PASS', bpy.app.version_string)
