@@ -124,6 +124,11 @@ for frame, expected in [(1, first), (36, first), (37, middle), (84, middle), (85
 # Pause inside a board, then resume without seeking to the board's start.
 scene.frame_set(92, subframe=.25)
 playhead.stopped(scene)
+# The editable sidebar must already match before Blender runs the next timer.
+assert document(scene).active_id == last
+assert ui._board_position(scene, document(scene))[1].id == last
+assert scene.sb_desk_loaded_board == f'{project.id}:{last}'
+assert_target(bpy.context, scene, document(scene))
 playhead.apply_pending()
 assert (scene.frame_current, scene.frame_subframe) == (92, .25)
 assert document(scene).active_id == last
@@ -134,6 +139,7 @@ assert (scene.frame_current, scene.frame_subframe) == (92, .25)
 # Stop on a cut before the next preview redraw.
 scene.frame_set(37)
 playhead.stopped(scene)
+assert document(scene).active_id == middle
 playhead.apply_pending()
 assert scene.frame_current == 37 and document(scene).active_id == middle
 assert_target(bpy.context, scene, document(scene))
@@ -145,8 +151,14 @@ playhead.apply_pending()
 assert shown_boards() == {last}
 playhead.stopped(scene)
 playhead.apply_pending()
-assert scene.frame_current == 102 and document(scene).active_id == middle
-assert shown_boards() == {middle}
+assert scene.frame_current == 102 and document(scene).active_id == last
+assert shown_boards() == {last}
+assert scene.sb_desk_loaded_board == f'{project.id}:{last}'
+assert_target(bpy.context, scene, document(scene))
+# Disabling automatic scrubbing still leaves manual navigation alone after pause.
+scene.frame_set(15)
+playhead.apply_pending()
+assert document(scene).active_id == last
 scene.sb_desk_disable_timeline_display = False
 assert bpy.ops.storyboard.select(board_id=first) == {'FINISHED'}
 assert_target(bpy.context, scene, document(scene))

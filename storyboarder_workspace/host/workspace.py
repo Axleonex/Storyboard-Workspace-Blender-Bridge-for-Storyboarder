@@ -2,7 +2,7 @@
 from pathlib import Path
 import bpy
 from ..domain.model import Project
-from ..drawing.adapter import PAINT_MODE, new_drawing, drawing_object
+from ..drawing.adapter import MissingDrawing, PAINT_MODE, new_drawing, drawing_object
 
 HANDOFF = False
 DOC_KEY = 'sb_document'
@@ -145,7 +145,8 @@ def ensure_workspace(context):
     return open_desk(context)
 
 
-def show_board(context, scene, project, board_id, *, seek_timeline=False, scrub=False, bind_details=True):
+def show_board(context, scene, project, board_id, *, seek_timeline=False, scrub=False, bind_details=True,
+               allow_missing_ink=False):
     global HANDOFF
     from ..desk.playhead import clear_scrub, playing
     if playing(scene):
@@ -157,7 +158,14 @@ def show_board(context, scene, project, board_id, *, seek_timeline=False, scrub=
         if not project.boards:
             return
         raise ValueError('Board identity is missing')
-    obj = drawing_object(scene, project, board)
+    try:
+        obj = drawing_object(scene, project, board)
+    except MissingDrawing:
+        if not (scrub and allow_missing_ink):
+            raise
+        # A paused card can still show its text and reference images. Never
+        # create ink here or leave the previous card's drawing active.
+        obj = None
     frame = 1
     if seek_timeline:
         from ..reference.timing import ranges
@@ -184,7 +192,7 @@ def show_board(context, scene, project, board_id, *, seek_timeline=False, scrub=
                     if other.select_get(view_layer=layer) != (other == obj):
                         other.select_set(other == obj, view_layer=layer)
         for layer in layers:
-            if obj.name in layer.objects:
+            if obj is None or obj.name in layer.objects:
                 layer.objects.active = obj
         if scrub:
             # Keep the playhead where the user scrubbed and avoid rewriting the

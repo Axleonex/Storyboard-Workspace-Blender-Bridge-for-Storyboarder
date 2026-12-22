@@ -70,6 +70,12 @@ rejected(lambda: bpy.ops.storyboard.create_blank_drawing(
 playhead.started(scene)
 rejected(create, 'playback')
 playhead.stopped(scene)
+assert document(scene).active_id == target.id
+assert scene.sb_desk_loaded_board == f'{project.id}:{target.id}'
+assert scene.sb_desk_notes == 'Stars' and scene.sb_desk_dialogue == 'Pending line'
+assert not scene.objects.get(target.object_name)
+assert context.object is None
+assert bpy.data.texts[scene['sb_document']].as_string() == before
 playhead.apply_pending()
 context.preferences.edit.use_global_undo = True
 bpy.ops.ed.undo_push(message='Before creating a blank drawing')

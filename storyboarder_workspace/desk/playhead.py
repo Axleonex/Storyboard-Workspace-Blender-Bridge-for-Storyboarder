@@ -1,11 +1,13 @@
 """Select the board during scrubbing and preview exposures during playback."""
+from contextlib import nullcontext
+
 import bpy
 from bpy.app.handlers import persistent
 
 from ..host.workspace import document
 from ..reference.timing import board_at_frame, ranges
-from .filmstrip import timeline_snapshot
-from .workspace import canvas_area, canvas_override
+from .filmstrip import layout, page_start, timeline_snapshot
+from .workspace import canvas_area, canvas_override, filmstrip_area
 
 SESSIONS = {}
 SCRUB_PENDING = {}
@@ -85,10 +87,47 @@ def _begin(scene, project, marks, *, playback):
     return session
 
 
-def apply_pending():
+def _reveal_card(context, project, board):
+    """Keep the paused card on screen after the temporary preview page closes."""
+    area = filmstrip_area(context)
+    if not area:
+        return
+    region = next((r for r in area.regions if r.type == 'WINDOW'), None)
+    if region:
+        count = len(project.boards)
+        capacity = layout(region.width, region.height, count, scale=context.preferences.system.ui_scale)['capacity']
+        if capacity:
+            index = next(i for i, item in enumerate(project.boards) if item.id == board)
+            offset = context.scene.get('sb_desk_strip_offset', 0)
+            context.scene['sb_desk_strip_offset'] = page_start(count, capacity, offset, active=index)
+
+
+def _select_frame(scene, *, paused=False):
+    """Bind the editable board to the actual frame, even before a preview redraw."""
     from ..host.workspace import show_board
-    from ..reference.display import tag_redraw
     from .operators import sync_details
+
+    project, marks = timeline_snapshot(scene)
+    board = board_at_frame(marks, scene.frame_current)
+    if not board or (not paused and board == project.active_id):
+        return False
+    context = bpy.context
+    window = context.window
+    if window is None or window.scene != scene:
+        window = next((w for w in context.window_manager.windows if w.scene == scene), None)
+    if window is None:
+        return False
+    with context.temp_override(window=window):
+        with canvas_override(context) if canvas_area(context) else nullcontext():
+            show_board(context, scene, project, board, scrub=True, allow_missing_ink=paused)
+        sync_details(scene, project=project._replace(active_id=board))
+        if paused and scene.sb_desk_strip_mode == 'CARDS':
+            _reveal_card(context, project, board)
+    return True
+
+
+def apply_pending():
+    from ..reference.display import tag_redraw
 
     if bpy.app.is_job_running('RENDER'):
         return 0.1
@@ -97,26 +136,8 @@ def apply_pending():
     SCRUB_PENDING.clear()
     for scene in queued:
         try:
-            if playing(scene) or scene.sb_desk_disable_timeline_display:
-                continue
-            project, marks = timeline_snapshot(scene)
-            board = board_at_frame(marks, scene.frame_current)
-            if not board or board == project.active_id:
-                continue
-            context = bpy.context
-            window = context.window
-            if window is None or window.scene != scene:
-                window = next((w for w in context.window_manager.windows if w.scene == scene), None)
-            if window is None:
-                continue
-            with context.temp_override(window=window):
-                if canvas_area(context):
-                    with canvas_override(context):
-                        show_board(context, scene, project, board, scrub=True)
-                else:
-                    show_board(context, scene, project, board, scrub=True)
-            sync_details(scene, project=project._replace(active_id=board))
-            redraw = True
+            if not playing(scene) and not scene.sb_desk_disable_timeline_display:
+                redraw |= _select_frame(scene)
         except (ReferenceError, RuntimeError, ValueError):
             continue
     for session in SESSIONS.values():
@@ -181,9 +202,20 @@ def started(scene, *_args):
 
 @persistent
 def stopped(scene, *_args):
-    if playing(scene):
-        restore(scene)
-        # Use the scrub path to select the paused board without seeking.
+    from ..reference.display import tag_redraw
+
+    if not playing(scene):
+        return
+    restore(scene)
+    # Playback has finished evaluating. Select now so the first editable redraw
+    # cannot show the old board. The manual scrub preference only governs drags.
+    try:
+        if bpy.app.is_job_running('RENDER'):
+            return
+        _select_frame(scene, paused=True)
+        tag_redraw()
+    except (ReferenceError, RuntimeError, ValueError):
+        # A transient context change can leave the canvas unavailable until redraw.
         frame_changed(scene)
 
 
@@ -239,7 +271,7 @@ HANDLERS = {
 def register():
     bpy.types.Scene.sb_desk_disable_timeline_display = bpy.props.BoolProperty(
         name='Disable Automatic Timeline Board Display', default=False,
-        description='Keep the current board selection when scrubbing the Timeline',
+        description='Keep manual selection when scrubbing. Pausing playback always selects the board at the playhead',
         update=_display_setting_changed)
     for name, handler in HANDLERS.items():
         group = getattr(bpy.app.handlers, name, None)

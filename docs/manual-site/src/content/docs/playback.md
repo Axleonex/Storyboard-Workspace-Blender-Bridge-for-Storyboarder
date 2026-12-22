@@ -5,7 +5,7 @@ description: Review cuts on the drawing canvas or play the sequence with importe
 
 | What to review | Where to play |
 | --- | --- |
-| Board cuts and timing on the drawing canvas | Press **Play** in the Desk Timeline. Pause to keep your place and select the board at that frame. Press **Play** again to resume. Manual board selection stays unchanged if automatic display is disabled. |
+| Board cuts and timing on the drawing canvas | Press **Play** in the Desk Timeline. Pausing immediately selects the card under the playhead and shows its details in the sidebar. **Disable Automatic Timeline Board Display** affects scrubbing only. Press **Play** again to resume from that frame. |
 | The sequence with imported audio | Click **Playback** in the Desk or **Build Playback** in the **Storyboard** sidebar. |
 
 During Desk Timeline playback, **Notes** and **Dialogue** stay visible and follow the board on screen, including unapplied edits. Pause to edit the text.
