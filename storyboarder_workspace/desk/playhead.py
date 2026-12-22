@@ -29,6 +29,14 @@ def active(scene):
     return (session['visible'] or '') if session else ''
 
 
+def preview_value(scene, field, default=''):
+    session = SESSIONS.get(scene.as_pointer())
+    if not session:
+        return default
+    board_id = session['visible'] or session['initial_board']
+    return session['details'].get(board_id, {}).get(field, default)
+
+
 def restore(scene):
     session = SESSIONS.pop(scene.as_pointer(), None)
     if session:
@@ -46,7 +54,9 @@ def clear_scrub(scene):
         restore(scene)
 
 
-def _begin(scene, project_id, marks, *, playback):
+def _begin(scene, project, marks, *, playback):
+    from .operators import playback_details
+
     context = bpy.context
     for window in context.window_manager.windows:
         if window.scene != scene:
@@ -59,10 +69,11 @@ def _begin(scene, project_id, marks, *, playback):
     objects = [(layer, obj, obj['sb_board'], obj.hide_get(view_layer=layer))
                for layer in scene.view_layers
                for obj in layer.objects
-               if obj.get('sb_project') == project_id and obj.get('sb_board')
+               if obj.get('sb_project') == project.id and obj.get('sb_board')
                and obj.get('sb_role') in {'ink', 'raster'}]
     session = {'marks': marks, 'objects': objects, 'visible': None, 'pending': None,
-               'playing': playback}
+               'playing': playback, 'initial_board': project.active_id,
+               'details': playback_details(scene, project, marks)}
     SESSIONS[scene.as_pointer()] = session
     return session
 
@@ -155,7 +166,7 @@ def started(scene, *_args):
     try:
         project = document(scene)
         marks = update_range(scene, project)
-        if marks and _begin(scene, project.id, marks, playback=True):
+        if marks and _begin(scene, project, marks, playback=True):
             frame_changed(scene)
     except (ReferenceError, RuntimeError, ValueError):
         restore(scene)

@@ -168,26 +168,26 @@ class SB_PT_desk_details(DeskPanel, bpy.types.Panel):
             next_board.board_id = project.boards[min(len(project.boards)-1, index+1)].id
             next_board.seek_timeline = True
 
-            if scene.sb_desk_loaded_board == project.id + ':' + board.id:
+            if can_edit and scene.sb_desk_loaded_board != project.id + ':' + board.id:
+                layout.operator('storyboard.desk_refresh_details', text='Refresh Board Details', icon='FILE_REFRESH')
+            else:
+                prefix = 'sb_desk_' if can_edit else 'sb_desk_preview_'
                 details = layout.column(align=True)
                 details.enabled = can_edit
-                details.prop(scene, 'sb_desk_name', text='Name')
+                details.prop(scene, prefix + 'name', text='Name')
                 details.label(text='Duration')
-                details.prop(scene, 'sb_desk_duration')
-                details.prop(scene, 'sb_desk_duration_frames')
+                details.prop(scene, prefix + 'duration')
+                details.prop(scene, prefix + 'duration_frames')
                 details.separator()
-                details.prop(scene, 'sb_desk_notes', text='Notes')
-                details.prop(scene, 'sb_desk_dialogue')
+                details.prop(scene, prefix + 'notes', text='Notes')
+                details.prop(scene, prefix + 'dialogue')
                 apply = details.row()
-                apply.enabled = ((scene.sb_desk_name.strip() or 'Untitled board') != board.name
-                                 or scene.sb_desk_notes != board.notes or scene.sb_desk_dialogue != board.dialogue)
+                apply.enabled = can_edit and (
+                    (scene.sb_desk_name.strip() or 'Untitled board') != board.name
+                    or scene.sb_desk_notes != board.notes or scene.sb_desk_dialogue != board.dialogue)
                 apply.operator('storyboard.desk_apply_details', text='Apply Text Edits', icon='CHECKMARK')
                 if apply.enabled:
                     details.label(text='Text edits pending', icon='INFO')
-            elif can_edit:
-                layout.operator('storyboard.desk_refresh_details', text='Refresh Board Details', icon='FILE_REFRESH')
-            else:
-                layout.label(text='Name: ' + board.name)
 
             layout.separator()
             actions = layout.column(align=True)

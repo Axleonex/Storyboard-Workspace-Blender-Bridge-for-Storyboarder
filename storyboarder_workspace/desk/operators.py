@@ -5,6 +5,7 @@ from bpy.props import EnumProperty, FloatProperty, IntProperty, StringProperty
 from ..drawing.adapter import DRAW_TOOL, INK_OBJECT_TYPE, PAINT_MODE, brush_kind, drawing_object
 from ..host.workspace import document, write_document, assert_target, show_board
 from .workspace import open_desk, fit_canvas, canvas_override
+from .playhead import preview_value
 
 
 TEXT_DRAFTS = {}
@@ -40,6 +41,21 @@ def sync_details(scene, force=False, *, project=None, keep_draft=True):
     scene.sb_desk_name, scene.sb_desk_notes, scene.sb_desk_dialogue = fields
     scene.sb_desk_loaded_board = identity
     return True
+
+
+def playback_details(scene, project, marks):
+    """Snapshot the board text without consuming drafts or changing the editor."""
+    details = {}
+    for board, (_, start, end) in zip(project.boards, marks):
+        identity = project.id + ':' + board.id
+        if identity == scene.sb_desk_loaded_board:
+            fields = scene.sb_desk_name, scene.sb_desk_notes, scene.sb_desk_dialogue
+        else:
+            fields = TEXT_DRAFTS.get((scene.as_pointer(), identity), (board.name, board.notes, board.dialogue))
+        name, notes, dialogue = fields
+        details[board.id] = dict(name=name, notes=notes, dialogue=dialogue,
+                                 duration=board.duration_ms / 1000, duration_frames=end - start)
+    return details
 
 
 def _duration_details(scene):
@@ -323,6 +339,17 @@ class SB_OT_desk_delete(DeskDocument, bpy.types.Operator):
 
 
 PROPERTIES = {
+    # Getter-only playback fields keep the same native layout without rebinding drafts.
+    'sb_desk_preview_name': lambda: StringProperty(
+        name='Board', options={'SKIP_SAVE'}, get=lambda scene: preview_value(scene, 'name')),
+    'sb_desk_preview_notes': lambda: StringProperty(
+        name='Notes', options={'SKIP_SAVE'}, get=lambda scene: preview_value(scene, 'notes')),
+    'sb_desk_preview_dialogue': lambda: StringProperty(
+        name='Dialogue', options={'SKIP_SAVE'}, get=lambda scene: preview_value(scene, 'dialogue')),
+    'sb_desk_preview_duration': lambda: FloatProperty(
+        name='Seconds', precision=3, options={'SKIP_SAVE'}, get=lambda scene: preview_value(scene, 'duration', 0.0)),
+    'sb_desk_preview_duration_frames': lambda: IntProperty(
+        name='Frames', options={'SKIP_SAVE'}, get=lambda scene: preview_value(scene, 'duration_frames', 0)),
     'sb_desk_name': lambda: StringProperty(name='Board'),
     'sb_desk_duration': lambda: FloatProperty(
         name='Seconds', min=0, max=86400, precision=3, options=set(),
