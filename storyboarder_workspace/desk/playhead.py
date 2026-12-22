@@ -37,6 +37,13 @@ def preview_value(scene, field, default=''):
     return session['details'].get(board_id, {}).get(field, default)
 
 
+def update_preview_text(scene, board_id, fields):
+    # A text widget may deliver its last edit after the playback session starts.
+    session = SESSIONS.get(scene.as_pointer())
+    if session and board_id in session['details']:
+        session['details'][board_id].update(fields)
+
+
 def restore(scene):
     session = SESSIONS.pop(scene.as_pointer(), None)
     if session:

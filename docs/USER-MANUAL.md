@@ -60,7 +60,8 @@ Open **Desk → Board** to edit the selected board.
 | Control | Result |
 | --- | --- |
 | Arrows beside **Board X of Y** | Select the previous or next board and seek to its start frame. |
-| **Name**, **Notes**, **Dialogue** | Edit the fields, then click **Apply Text Edits**. Apply them before closing Blender to keep the edits. |
+| **Name**, **Notes**, **Dialogue** | Playback shows the latest text for each board, including pending edits. Click **Apply Text Edits** to keep manual changes. |
+| **Auto-Apply Text Edits** | Turn it on to apply pending text on the current board and update all three fields as you type. It starts off. Save the `.blend` to keep your changes and this setting. Use **Save to Folder** separately to update Storyboarder. |
 | **Seconds** and **Frames** | Edit either duration field. The other field and Timeline exposure update immediately. |
 | **Add board** | Create and select a blank board. |
 | **Duplicate** | Create a board with its own drawing and raster images. |

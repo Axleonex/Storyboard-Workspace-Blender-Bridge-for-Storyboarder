@@ -5,10 +5,12 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, St
 from ..drawing.adapter import DRAW_TOOL, INK_OBJECT_TYPE, PAINT_MODE, brush_kind, drawing_object
 from ..host.workspace import document, write_document, assert_target, show_board
 from .workspace import open_desk, fit_canvas, canvas_override
-from .playhead import preview_value
+from .playhead import preview_value, update_preview_text
 
 
+# (scene, project:board) -> {field: (original text, pending text)}
 TEXT_DRAFTS = {}
+TEXT_FIELDS = ('name', 'notes', 'dialogue')
 
 
 @persistent
@@ -16,44 +18,101 @@ def _clear_text_drafts(*_args):
     TEXT_DRAFTS.clear()
 
 
-def sync_details(scene, force=False, *, project=None, keep_draft=True):
-    """Do not overwrite an in-progress edit when merely redrawing the UI."""
+def _board_text(scene, project, board):
+    """Overlay only real edits whose original value is still current."""
+    key = scene.as_pointer(), project.id + ':' + board.id
+    draft = TEXT_DRAFTS.get(key, {})
+    fields = {}
+    for field in TEXT_FIELDS:
+        saved = getattr(board, field)
+        if field in draft and draft[field][0] != saved:
+            del draft[field]
+        fields[field] = draft[field][1] if field in draft else saved
+    if not draft:
+        TEXT_DRAFTS.pop(key, None)
+    return fields
+
+
+def sync_details(scene, force=False, *, project=None):
     if not scene or not scene.get('sb_document') or not hasattr(bpy.types.Scene, 'sb_desk_loaded_board'):
         return False
     if project is None:
         from .filmstrip import timeline_snapshot
 
         project, _marks = timeline_snapshot(scene)
-    identity = project.id + ':' + project.active_id
-    previous = scene.sb_desk_loaded_board
-    if not force and previous == identity:
-        return False
     board = next((item for item in project.boards if item.id == project.active_id), None)
     if board is None:
         return False
-    scene_id = scene.as_pointer()
-    if keep_draft and previous and previous != identity:
-        old = next((item for item in project.boards if project.id + ':' + item.id == previous), None)
-        draft = (scene.sb_desk_name, scene.sb_desk_notes, scene.sb_desk_dialogue)
-        if old and draft != (old.name, old.notes, old.dialogue):
-            TEXT_DRAFTS[scene_id, previous] = draft
-    fields = TEXT_DRAFTS.pop((scene_id, identity), (board.name, board.notes, board.dialogue))
-    scene.sb_desk_name, scene.sb_desk_notes, scene.sb_desk_dialogue = fields
+    identity = project.id + ':' + board.id
+    if force:
+        TEXT_DRAFTS.pop((scene.as_pointer(), identity), None)
+    fields = _board_text(scene, project, board)
+    if scene.sb_desk_loaded_board == identity and all(
+            getattr(scene, 'sb_desk_' + name) == value for name, value in fields.items()):
+        return False
+    # Unbind while filling the panel so a board change cannot trigger auto-apply.
+    scene.sb_desk_loaded_board = ''
+    for name, value in fields.items():
+        setattr(scene, 'sb_desk_' + name, value)
     scene.sb_desk_loaded_board = identity
+    update_preview_text(scene, board.id, fields)
     return True
 
 
+def _apply_text(scene, project, board, *, manual=False):
+    fields = _board_text(scene, project, board)
+    fields['name'] = fields['name'].strip() or 'Untitled board'
+    # Explicit Apply also invalidates the filmstrip. Skip duplicate typing events.
+    if manual or any(getattr(board, name) != value for name, value in fields.items()):
+        board.name, board.notes, board.dialogue = (fields[name] for name in TEXT_FIELDS)
+        project.revision += 1
+        write_document(scene, project)
+    TEXT_DRAFTS.pop((scene.as_pointer(), project.id + ':' + board.id), None)
+    return fields
+
+
+def _text_changed(scene, field=None):
+    from ..reference.display import tag_redraw
+
+    identity = scene.sb_desk_loaded_board
+    if not identity or not scene.get('sb_document'):
+        return
+    project = document(scene)
+    board = project.active
+    if board is None or identity != project.id + ':' + board.id:
+        return
+    key = scene.as_pointer(), identity
+    if field:
+        saved = getattr(board, field)
+        value = getattr(scene, 'sb_desk_' + field)
+        draft = TEXT_DRAFTS.setdefault(key, {})
+        if value == saved:
+            draft.pop(field, None)
+        else:
+            draft[field] = (saved, value)
+    if scene.sb_desk_auto_apply_text:
+        fields = _apply_text(scene, project, board)
+    else:
+        fields = _board_text(scene, project, board)
+    update_preview_text(scene, board.id, fields)
+    tag_redraw()
+
+
+def _text_property(label, field):
+    return StringProperty(name=label, options={'TEXTEDIT_UPDATE'},
+                          update=lambda scene, context: _text_changed(scene, field))
+
+
+def _auto_apply_changed(scene, _context):
+    if scene.sb_desk_auto_apply_text:
+        _text_changed(scene)
+
+
 def playback_details(scene, project, marks):
-    """Snapshot the board text without consuming drafts or changing the editor."""
+    """Use the latest saved text plus any current manual drafts."""
     details = {}
     for board, (_, start, end) in zip(project.boards, marks):
-        identity = project.id + ':' + board.id
-        if identity == scene.sb_desk_loaded_board:
-            fields = scene.sb_desk_name, scene.sb_desk_notes, scene.sb_desk_dialogue
-        else:
-            fields = TEXT_DRAFTS.get((scene.as_pointer(), identity), (board.name, board.notes, board.dialogue))
-        name, notes, dialogue = fields
-        details[board.id] = dict(name=name, notes=notes, dialogue=dialogue,
+        details[board.id] = dict(_board_text(scene, project, board),
                                  duration=board.duration_ms / 1000, duration_frames=end - start)
     return details
 
@@ -106,15 +165,13 @@ def _set_details_duration(scene, **length):
 
 @persistent
 def _restore_details(*_args):
-    # A saved or undone binding can carry fields that belong to another board.
-    # Only a normal board handoff can safely keep a draft from the outgoing board.
     from ..reference.display import tag_redraw
 
     changed = False
     for scene in bpy.data.scenes:
         if scene.get('sb_document'):
             try:
-                changed |= sync_details(scene, keep_draft=False)
+                changed |= sync_details(scene)
             except (ValueError, TypeError, ReferenceError, RuntimeError):
                 pass
     if changed:
@@ -337,7 +394,7 @@ class SB_OT_desk_refresh_details(DeskDocument, bpy.types.Operator):
 
     def execute(self, context):
         try:
-            sync_details(context.scene, keep_draft=False)
+            sync_details(context.scene)
             if context.area:
                 context.area.tag_redraw()
             return {'FINISHED'}
@@ -359,13 +416,10 @@ class SB_OT_desk_apply_details(DeskDocument, bpy.types.Operator):
                 raise ValueError('Add or select a board first')
             identity = project.id + ':' + board.id
             if scene.sb_desk_loaded_board != identity:
-                sync_details(scene, keep_draft=False)
+                sync_details(scene)
                 raise ValueError('The selected board changed. Review its details and apply again')
-            board.name = scene.sb_desk_name.strip() or 'Untitled board'
-            board.notes = scene.sb_desk_notes
-            board.dialogue = scene.sb_desk_dialogue
-            project.revision += 1
-            write_document(scene, project)
+            _apply_text(scene, project, board, manual=True)
+            sync_details(scene, project=project)
             self.report({'INFO'}, 'Board details applied')
             for area in context.screen.areas:
                 area.tag_redraw()
@@ -416,7 +470,10 @@ PROPERTIES = {
         name='Seconds', precision=3, options={'SKIP_SAVE'}, get=lambda scene: preview_value(scene, 'duration', 0.0)),
     'sb_desk_preview_duration_frames': lambda: IntProperty(
         name='Frames', options={'SKIP_SAVE'}, get=lambda scene: preview_value(scene, 'duration_frames', 0)),
-    'sb_desk_name': lambda: StringProperty(name='Board'),
+    'sb_desk_auto_apply_text': lambda: BoolProperty(
+        name='Auto-Apply Text Edits', default=False, options=set(), update=_auto_apply_changed,
+        description='Apply pending text on this board now and update Name, Notes and Dialogue as you type'),
+    'sb_desk_name': lambda: _text_property('Board', 'name'),
     'sb_desk_duration': lambda: FloatProperty(
         name='Seconds', min=0, max=86400, precision=3, options=set(),
         get=_duration_seconds, set=_set_duration_seconds,
@@ -425,8 +482,8 @@ PROPERTIES = {
         name='Frames', min=0, soft_max=600, options=set(),
         get=_duration_frames, set=_set_duration_frames,
         description='Set the board length in Timeline frames. Applies immediately'),
-    'sb_desk_notes': lambda: StringProperty(name='Action / notes'),
-    'sb_desk_dialogue': lambda: StringProperty(name='Dialogue'),
+    'sb_desk_notes': lambda: _text_property('Action / notes', 'notes'),
+    'sb_desk_dialogue': lambda: _text_property('Dialogue', 'dialogue'),
     'sb_desk_loaded_board': lambda: StringProperty(options={'HIDDEN'}),
 }
 CLASSES = (SB_OT_desk_open, SB_OT_desk_tool, SB_OT_desk_select_active,

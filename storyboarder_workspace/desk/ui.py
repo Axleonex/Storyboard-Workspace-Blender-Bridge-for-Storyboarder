@@ -216,6 +216,7 @@ class SB_PT_desk_details(DeskPanel, bpy.types.Panel):
                 details.separator()
                 details.prop(scene, prefix + 'notes', text='Notes')
                 details.prop(scene, prefix + 'dialogue')
+                details.prop(scene, 'sb_desk_auto_apply_text')
                 apply = details.row()
                 apply.enabled = can_edit and (
                     (scene.sb_desk_name.strip() or 'Untitled board') != board.name

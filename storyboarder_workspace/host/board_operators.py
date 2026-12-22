@@ -134,7 +134,10 @@ class SB_OT_edit(StoryboardPoll, bpy.types.Operator):
         try:
             project=document(context.scene); board=project.active
             board.name=self.name; board.duration_ms=self.duration_ms; board.notes=self.notes; board.dialogue=self.dialogue
-            project.revision+=1; write_document(context.scene,project)
+            project.revision += 1
+            write_document(context.scene, project)
+            from ..desk.operators import sync_details
+            sync_details(context.scene, project=project)
             return {'FINISHED'}
         except Exception as exc: return fail(self,exc)
 

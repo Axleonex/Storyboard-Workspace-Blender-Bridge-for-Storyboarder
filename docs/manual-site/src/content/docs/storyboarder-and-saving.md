@@ -28,7 +28,7 @@ The import brings in board order, timing, notes, dialogue, supported raster artw
 ### Send edits to the original Storyboarder folder
 
 1. Save and close the project in Storyboarder.
-2. In Blender, click **Apply Text Edits** if you changed a board’s name, notes, or dialogue.
+2. In Blender, apply any pending changes to each board with **Apply Text Edits**. With **Auto-Apply Text Edits** on, new edits are already applied.
 3. Open **Desk → Saving → Save to Folder**. Confirm the original project and wait for **Folder saved**.
 4. Reopen the original `.storyboarder` file in Storyboarder. Check the artwork, timing, or text you changed.
 
