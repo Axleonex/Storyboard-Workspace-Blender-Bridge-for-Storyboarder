@@ -2,7 +2,7 @@
 import bpy
 from bpy.app.handlers import persistent
 from bpy.props import EnumProperty, FloatProperty, IntProperty, StringProperty
-from ..drawing.adapter import DRAW_TOOL, INK_OBJECT_TYPE, PAINT_MODE, brush_kind
+from ..drawing.adapter import DRAW_TOOL, INK_OBJECT_TYPE, PAINT_MODE, brush_kind, drawing_object
 from ..host.workspace import document, write_document, assert_target, show_board
 from .workspace import open_desk, fit_canvas, canvas_override
 
@@ -140,17 +140,46 @@ def activate_tool(context, action):
     return brush
 
 
-def activate_board_tool(context, action):
-    from .playhead import active, playing
+def select_active_board(context, *, follow_timeline=True):
+    """Resolve the click now, even if a scrub or pause is waiting for redraw."""
+    from ..reference.display import tag_redraw
+    from ..reference.timing import board_at_frame
+    from .filmstrip import timeline_snapshot
+    from .playhead import playing
 
     scene = context.scene
+    if playing(scene) or (context.screen and context.screen.is_animation_playing):
+        raise ValueError('Pause Timeline playback before selecting a drawing board')
     project = document(scene)
-    preview = active(scene)
-    needs_ink_frame = scene.tool_settings.use_keyframe_insert_auto and (scene.frame_current != 1 or scene.frame_subframe)
-    if (preview or needs_ink_frame) and not playing(scene):
+    if not project.active:
+        raise ValueError('Add a board before drawing')
+    target = project.active_id
+    if (follow_timeline and scene.sb_desk_strip_mode == 'TIMELINE'
+            and not scene.sb_desk_disable_timeline_display):
+        _, marks = timeline_snapshot(scene)
+        target = board_at_frame(marks, scene.frame_current) or target
+
+    board = next(b for b in project.boards if b.id == target)
+    ink = drawing_object(scene, project, board)
+    layer = context.view_layer
+    if ink.name not in layer.objects or ink.hide_viewport or ink.hide_select:
+        raise ValueError('Enable visibility and selection for the board drawing in the Outliner')
+    if (target != project.active_id or scene.get('sb_indicator') != target
+            or layer.objects.active != ink or ink.hide_get() or not ink.select_get()):
         with canvas_override(context):
-            show_board(context, scene, project, preview or project.active_id)
+            show_board(context, scene, project, target, scrub=True)
+        project.active_id = target
+        sync_details(scene, project=project)
+        tag_redraw()
     assert_target(context, scene, project)
+
+
+def activate_board_tool(context, action, *, follow_timeline=False):
+    select_active_board(context, follow_timeline=follow_timeline)
+    scene = context.scene
+    # Auto Key would insert a separate ink frame instead of editing the board.
+    if scene.tool_settings.use_keyframe_insert_auto and (scene.frame_current != 1 or scene.frame_subframe):
+        raise ValueError('Turn off Auto Keying in the Timeline to edit this board at the current frame')
     return activate_tool(context, action)
 
 
@@ -186,7 +215,21 @@ class SB_OT_desk_tool(DeskDocument, bpy.types.Operator):
 
     def execute(self, context):
         try:
-            activate_board_tool(context, self.action)
+            activate_board_tool(context, self.action, follow_timeline=True)
+            return {'FINISHED'}
+        except Exception as exc:
+            return _fail(self, exc)
+
+
+class SB_OT_desk_select_active(DeskDocument, bpy.types.Operator):
+    bl_idname = 'storyboard.desk_select_active'
+    bl_label = 'Select Active Board'
+    bl_description = 'Reselect the drawing under the playhead or the manually chosen board without moving the Timeline'
+    bl_options = {'REGISTER', 'UNDO'}
+
+    def execute(self, context):
+        try:
+            select_active_board(context)
             return {'FINISHED'}
         except Exception as exc:
             return _fail(self, exc)
@@ -293,7 +336,8 @@ PROPERTIES = {
     'sb_desk_dialogue': lambda: StringProperty(name='Dialogue'),
     'sb_desk_loaded_board': lambda: StringProperty(options={'HIDDEN'}),
 }
-CLASSES = (SB_OT_desk_open, SB_OT_desk_tool, SB_OT_desk_fit, SB_OT_desk_refresh_details,
+CLASSES = (SB_OT_desk_open, SB_OT_desk_tool, SB_OT_desk_select_active, SB_OT_desk_fit,
+           SB_OT_desk_refresh_details,
            SB_OT_desk_apply_details, SB_OT_desk_delete)
 
 

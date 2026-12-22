@@ -106,6 +106,7 @@ class SB_PT_desk_drawing(DeskPanel, bpy.types.Panel):
         row.operator('storyboard.desk_tool', text='Draw', icon='GREASEPENCIL').action = 'DRAW'
         row.operator('storyboard.desk_tool', text='Erase', icon='BRUSH_DATA').action = 'ERASE'
         row.operator('storyboard.desk_fit', text='Fit', icon='VIEW_CAMERA')
+        layout.operator('storyboard.desk_select_active', icon='RESTRICT_SELECT_OFF')
         brush = _drawing_brush(context)
         if brush:
             layout.label(text=brush.name)

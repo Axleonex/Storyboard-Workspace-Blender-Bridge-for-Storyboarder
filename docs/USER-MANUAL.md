@@ -86,7 +86,9 @@ Board durations use seconds and the scene frame rate. For example, two seconds a
 3. Draw with Blender’s native Grease Pencil brush. Click **Erase** to use the native eraser.
 4. Click **Refresh Thumbnails** when you want the filmstrip to show your latest drawing.
 
-Scrubbing onto another board can show its orange selection outline in Object Mode. Click **Draw** to enter Draw Mode on that board. Stop playback before drawing or erasing.
+Pause playback before drawing. **Draw** and **Erase** select the drawing under the playhead without moving the Timeline. In **Cards** or with automatic Timeline display disabled, they use the board you selected manually.
+
+If you clicked another object, use **Desk ? Drawing tools ? Select Active Board** to reselect the drawing without switching brushes. If Auto Keying is on, turn it off before editing away from frame 1 to avoid creating a separate drawing frame.
 
 | Control | Use |
 | --- | --- |
