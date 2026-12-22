@@ -18,7 +18,7 @@ The second board in *Mountain Mail* lasts **2 seconds at 24 fps**. After export,
 
 ## Install
 
-The published **Storyboard Workspace 0.5.9** installers below predate the Timeline pause fix and automatic drawing selection. For both updates, [build the add-on from source](#build-from-source).
+The published **Storyboard Workspace 0.5.9** installers below predate the Timeline pause fix, automatic drawing selection, and the playback update for Notes and Dialogue. For these updates, [build the add-on from source](#build-from-source).
 
 Choose the ZIP for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
 
@@ -41,7 +41,7 @@ Enable **Storyboard Workspace**. In the 3D Viewport, press **N** and open the **
 
 1. **Draw.** In the Desk, **Draw** and **Erase** select the drawing under the playhead. To reselect it without switching brushes, click **Drawing tools → Select Active Board**. In Cards or with automatic Timeline display disabled, these controls use your manually selected board. Add notes and dialogue, then click **Apply Text Edits**.
 2. **Time the shot.** Change **Seconds** or **Frames** in the Board panel. Both values update together. Start dragging on the numbered ruler above the thumbnails to scrub through the boards.
-3. **Pause and resume.** Press **Play** in the Desk Timeline. **Pause** keeps the playhead in place and selects the board at that frame. Press **Play** again to continue.
+3. **Pause and resume.** Press **Play** in the Desk Timeline. **Notes** and **Dialogue** stay visible and follow each board, including unapplied edits. Pause to edit the text at the current frame. Press **Play** again to continue.
 4. **Review the sequence.** Use **Move Back** or **Move Forward** to reorder shots. Click **Playback** again after editing to rebuild the preview.
 
 To plan a 3D shot, [use boards as references](docs/USER-MANUAL.md#place-board-images-and-trace-them), trace over them, or [show a timed overlay while animating](docs/USER-MANUAL.md#use-boards-while-animating). You can also [capture a staging camera](docs/USER-MANUAL.md#capture-a-camera-into-a-board) as the selected board’s reference image.
