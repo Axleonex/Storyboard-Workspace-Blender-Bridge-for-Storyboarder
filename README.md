@@ -18,7 +18,7 @@ The second board in *Mountain Mail* lasts **2 seconds at 24 fps**. After export,
 
 ## Install
 
-The published **Storyboard Workspace 0.5.9** installers below predate the Timeline pause fix. To pause and resume at the same frame, [build the add-on from source](#build-from-source).
+The published **Storyboard Workspace 0.5.9** installers below predate the Timeline pause fix and automatic drawing selection. For both updates, [build the add-on from source](#build-from-source).
 
 Choose the ZIP for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
 
@@ -39,8 +39,8 @@ Enable **Storyboard Workspace**. In the 3D Viewport, press **N** and open the **
 | [![The Storyboard sidebar lists three shots with First light selected beside the mountain lookout.](docs/screenshots/storyboard-sidebar.png)](docs/screenshots/storyboard-sidebar.png) | [![The Storyboard Playback tab shows the final shot above three image strips and an audio strip.](docs/screenshots/storyboard-playback.png)](docs/screenshots/storyboard-playback.png) |
 | Select a board in the **Storyboard** sidebar. **Reopen Storyboard Deck** takes you back to the Desk. | Click **Playback** in the Desk. Press **Space** over the Sequencer to play, then click **Return to Boards** to edit. |
 
-1. **Draw.** In the Desk, choose **Draw** or **Erase** to use Blender’s Grease Pencil tools. Add notes and dialogue, then click **Apply Text Edits**.
-2. **Time the shot.** Change **Seconds** or **Frames** in the Board panel. Both values update together. Scrub the Timeline to see the board at each frame.
+1. **Draw.** In the Desk, **Draw** and **Erase** select the drawing under the playhead. To reselect it without switching brushes, click **Drawing tools → Select Active Board**. In Cards or with automatic Timeline display disabled, these controls use your manually selected board. Add notes and dialogue, then click **Apply Text Edits**.
+2. **Time the shot.** Change **Seconds** or **Frames** in the Board panel. Both values update together. Start dragging on the numbered ruler above the thumbnails to scrub through the boards.
 3. **Pause and resume.** Press **Play** in the Desk Timeline. **Pause** keeps the playhead in place and selects the board at that frame. Press **Play** again to continue.
 4. **Review the sequence.** Use **Move Back** or **Move Forward** to reorder shots. Click **Playback** again after editing to rebuild the preview.
 
