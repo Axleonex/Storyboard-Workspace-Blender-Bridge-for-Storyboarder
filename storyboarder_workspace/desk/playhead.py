@@ -165,10 +165,8 @@ def started(scene, *_args):
 def stopped(scene, *_args):
     if playing(scene):
         restore(scene)
-        # The authoring ink layers live at frame 1.
-        if scene.frame_current != 1 or scene.frame_subframe:
-            scene.frame_set(1)
-        clear_scrub(scene)
+        # Use the scrub path to select the paused board without seeking.
+        frame_changed(scene)
 
 
 @persistent

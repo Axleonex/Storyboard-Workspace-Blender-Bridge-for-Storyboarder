@@ -121,8 +121,34 @@ for frame, expected in [(1, first), (36, first), (37, middle), (84, middle), (85
     visible = shown_boards()
     assert visible == {expected}, (frame, visible, expected)
     assert document(scene).active_id == first
+# Pause inside a board, then resume without seeking to the board's start.
+scene.frame_set(92, subframe=.25)
 playhead.stopped(scene)
-assert scene.frame_current == 1
+playhead.apply_pending()
+assert (scene.frame_current, scene.frame_subframe) == (92, .25)
+assert document(scene).active_id == last
+assert scene.sb_desk_loaded_board == f'{project.id}:{last}'
+assert_target(bpy.context, scene, document(scene))
+playhead.started(scene)
+assert (scene.frame_current, scene.frame_subframe) == (92, .25)
+# Stop on a cut before the next preview redraw.
+scene.frame_set(37)
+playhead.stopped(scene)
+playhead.apply_pending()
+assert scene.frame_current == 37 and document(scene).active_id == middle
+assert_target(bpy.context, scene, document(scene))
+assert shown_boards() == {middle}
+scene.sb_desk_disable_timeline_display = True
+playhead.started(scene)
+scene.frame_set(102)
+playhead.apply_pending()
+assert shown_boards() == {last}
+playhead.stopped(scene)
+playhead.apply_pending()
+assert scene.frame_current == 102 and document(scene).active_id == middle
+assert shown_boards() == {middle}
+scene.sb_desk_disable_timeline_display = False
+assert bpy.ops.storyboard.select(board_id=first) == {'FINISHED'}
 assert_target(bpy.context, scene, document(scene))
 preview = create_preview(bpy.context, scene, project)
 editor = preview.sequence_editor
@@ -184,5 +210,5 @@ assert geometry['active_id'] == middle
 
 (out/'timeline-preview.json').write_text(json.dumps({'status':'PASS', 'blender':bpy.app.version_string,
     'desk_cuts':[1, 37, 85], 'scrub_selection':True, 'scrub_setting_persisted':True,
-    'reorder_moves_playhead':True, 'writeback_reimport':True, 'audio_frames':216}, indent=2))
+    'reorder_moves_playhead':True, 'pause_resume':True, 'writeback_reimport':True, 'audio_frames':216}, indent=2))
 print('STORYBOARD_TIMELINE_AND_WRITEBACK_PASS', bpy.app.version_string)

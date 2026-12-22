@@ -5,7 +5,7 @@ description: Review cuts on the drawing canvas or play the sequence with importe
 
 | What to review | Where to play |
 | --- | --- |
-| Board cuts and timing on the drawing canvas | Press **Play** in the Desk Timeline. Stop playback to return to the selected drawing board. |
+| Board cuts and timing on the drawing canvas | Press **Play** in the Desk Timeline. Pause to keep your place and select the board at that frame. Press **Play** again to resume. Manual board selection stays unchanged if automatic display is disabled. |
 | The sequence with imported audio | Click **Playback** in the Desk or **Build Playback** in the **Storyboard** sidebar. |
 
 **Build Playback** renders board images and adds imported audio in the **Storyboard Playback** tab. Hover over the Sequencer and press **Space**. Audio starts with its board and can continue over the next cut.

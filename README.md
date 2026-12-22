@@ -18,7 +18,9 @@ The second board in *Mountain Mail* lasts **2 seconds at 24 fps**. After export,
 
 ## Install
 
-Download **Storyboard Workspace 0.5.9** for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
+The published **Storyboard Workspace 0.5.9** installers below predate the Timeline pause fix. To pause and resume at the same frame, [build the add-on from source](#build-from-source).
+
+Choose the ZIP for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
 
 | Blender version | Installer | Preferences |
 | --- | --- | --- |
@@ -39,7 +41,8 @@ Enable **Storyboard Workspace**. In the 3D Viewport, press **N** and open the **
 
 1. **Draw.** In the Desk, choose **Draw** or **Erase** to use Blender’s Grease Pencil tools. Add notes and dialogue, then click **Apply Text Edits**.
 2. **Time the shot.** Change **Seconds** or **Frames** in the Board panel. Both values update together. Scrub the Timeline to see the board at each frame.
-3. **Review the sequence.** Use **Move Back** or **Move Forward** to reorder shots. Click **Playback** again after editing to rebuild the preview.
+3. **Pause and resume.** Press **Play** in the Desk Timeline. **Pause** keeps the playhead in place and selects the board at that frame. Press **Play** again to continue.
+4. **Review the sequence.** Use **Move Back** or **Move Forward** to reorder shots. Click **Playback** again after editing to rebuild the preview.
 
 To plan a 3D shot, [use boards as references](docs/USER-MANUAL.md#place-board-images-and-trace-them), trace over them, or [show a timed overlay while animating](docs/USER-MANUAL.md#use-boards-while-animating). You can also [capture a staging camera](docs/USER-MANUAL.md#capture-a-camera-into-a-board) as the selected board’s reference image.
 
