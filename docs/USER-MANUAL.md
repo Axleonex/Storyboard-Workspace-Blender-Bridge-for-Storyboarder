@@ -1,6 +1,6 @@
 # Storyboard Workspace user manual
 
-For add-on version **0.5.9** in Blender and Bforartists.
+For add-on version **0.5.10** in Blender and Bforartists.
 
 - [Install and open the Desk](#install-and-open-the-desk)
 - [Select, time, and arrange boards](#select-time-and-arrange-boards)

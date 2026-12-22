@@ -18,14 +18,14 @@ The second board in *Mountain Mail* lasts **2 seconds at 24 fps**. After export,
 
 ## Install
 
-The published **Storyboard Workspace 0.5.9** installers below predate the Timeline pause fix, automatic drawing selection, and the playback update for Notes and Dialogue. For these updates, [build the add-on from source](#build-from-source).
+**Storyboard Workspace 0.5.10** keeps the playhead in place when you pause. Notes and Dialogue follow the current board during playback. Turn on **Auto-Apply Text Edits** in the Board panel to apply changes as you type.
 
 Choose the ZIP for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
 
 | Blender version | Installer | Preferences |
 | --- | --- | --- |
-| 4.2 through 5.x | [Download extension ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.9/storyboarder_workspace-0.5.9.zip) | **Get Extensions → ▾ → Install from Disk** |
-| 4.0 or 4.1 | [Download legacy ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.9/storyboarder_workspace-0.5.9-legacy.zip) | **Add-ons → Install** |
+| 4.2 through 5.x | [Download extension ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.10/storyboarder_workspace-0.5.10.zip) | **Get Extensions → ▾ → Install from Disk** |
+| 4.0 or 4.1 | [Download legacy ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.10/storyboarder_workspace-0.5.10-legacy.zip) | **Add-ons → Install** |
 
 Enable **Storyboard Workspace**. In the 3D Viewport, press **N** and open the **Storyboard** tab.
 
@@ -39,10 +39,11 @@ Enable **Storyboard Workspace**. In the 3D Viewport, press **N** and open the **
 | [![The Storyboard sidebar lists three shots with First light selected beside the mountain lookout.](docs/screenshots/storyboard-sidebar.png)](docs/screenshots/storyboard-sidebar.png) | [![The Storyboard Playback tab shows the final shot above three image strips and an audio strip.](docs/screenshots/storyboard-playback.png)](docs/screenshots/storyboard-playback.png) |
 | Select a board in the **Storyboard** sidebar. **Reopen Storyboard Deck** takes you back to the Desk. | Click **Playback** in the Desk. Press **Space** over the Sequencer to play, then click **Return to Boards** to edit. |
 
-1. **Draw.** In the Desk, **Draw** and **Erase** select the drawing under the playhead. To reselect it without switching brushes, click **Drawing tools → Select Active Board**. In Cards or with automatic Timeline display disabled, these controls use your manually selected board. Under **Board**, turn on **Auto-Apply Text Edits** to update the name, notes and dialogue as you type. Leave it off to use **Apply Text Edits** manually. Save the `.blend` to keep your changes.
-2. **Time the shot.** Change **Seconds** or **Frames** in the Board panel. Both values update together. Start dragging on the numbered ruler above the thumbnails to scrub through the boards.
-3. **Pause and resume.** Press **Play** in the Desk Timeline. **Notes** and **Dialogue** stay visible and follow each board, including unapplied edits. Pause to edit the text at the current frame. Press **Play** again to continue.
-4. **Review the sequence.** Use **Move Back** or **Move Forward** to reorder shots. Click **Playback** again after editing to rebuild the preview.
+1. **Draw.** In the Desk, **Draw** and **Erase** select the drawing under the playhead. To reselect it without switching brushes, click **Drawing tools → Select Active Board**. In Cards or with automatic Timeline display disabled, these controls use your manually selected board. If you deleted the board’s Grease Pencil object, choose **Create Blank Drawing** to start a fresh sketch.
+2. **Edit board text.** Under **Board**, edit the name, notes or dialogue. Click **Apply Text Edits** or enable **Auto-Apply Text Edits**. Save the `.blend` to keep your changes.
+3. **Time the shot.** Change **Seconds** or **Frames** in the Board panel. Both values update together. Start dragging on the numbered ruler above the thumbnails to scrub through the boards.
+4. **Pause and resume.** Press **Play** in the Desk Timeline. **Notes** and **Dialogue** stay visible and follow each board, including unapplied edits. Pause to edit the text at the current frame. Press **Play** again to continue.
+5. **Review the sequence.** Use **Move Back** or **Move Forward** to reorder shots. Click **Playback** again after editing to rebuild the preview.
 
 To plan a 3D shot, [use boards as references](docs/USER-MANUAL.md#place-board-images-and-trace-them), trace over them, or [show a timed overlay while animating](docs/USER-MANUAL.md#use-boards-while-animating). You can also [capture a staging camera](docs/USER-MANUAL.md#capture-a-camera-into-a-board) as the selected board’s reference image.
 
