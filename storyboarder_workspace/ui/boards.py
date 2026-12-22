@@ -58,8 +58,8 @@ class SB_PT_boards(bpy.types.Panel):
                 if not bpy.data.images.get(layer.image):
                     layout.label(text='Missing image: '+layer.kind,icon='ERROR')
                     layout.operator('storyboard.relink',text='Relink '+layer.kind).layer_index=i
-            if not context.scene.objects.get(project.active.object_name):
-                layout.label(text='Drawing link missing. Restore linked drawing.',icon='ERROR')
+            from ..desk.ui import draw_ink_recovery
+            draw_ink_recovery(layout, scene, project, follow_timeline=False)
         capture=layout.box(); capture.label(text='Optional Camera Capture')
         capture.prop(scene,'sb_source_scene'); capture.prop(scene,'sb_source_camera'); capture.operator('storyboard.capture')
         layout.operator('storyboard.preview',icon='PLAY')

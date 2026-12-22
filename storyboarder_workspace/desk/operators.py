@@ -1,7 +1,7 @@
 """Small native commands for desk tools and explicit board-detail editing."""
 import bpy
 from bpy.app.handlers import persistent
-from bpy.props import EnumProperty, FloatProperty, IntProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
 from ..drawing.adapter import DRAW_TOOL, INK_OBJECT_TYPE, PAINT_MODE, brush_kind, drawing_object
 from ..host.workspace import document, write_document, assert_target, show_board
 from .workspace import open_desk, fit_canvas, canvas_override
@@ -156,26 +156,38 @@ def activate_tool(context, action):
     return brush
 
 
-def select_active_board(context, *, follow_timeline=True):
-    """Resolve the click now, even if a scrub or pause is waiting for redraw."""
-    from ..reference.display import tag_redraw
+def drawing_target(scene, project, follow_timeline):
     from ..reference.timing import board_at_frame
     from .filmstrip import timeline_snapshot
+
+    target = project.active_id
+    if (follow_timeline and scene.sb_desk_strip_mode == 'TIMELINE'
+            and not scene.sb_desk_disable_timeline_display):
+        _, marks = timeline_snapshot(scene)
+        target = board_at_frame(marks, scene.frame_current) or target
+    return next((b for b in project.boards if b.id == target), None)
+
+
+def _drawing_request(context, follow_timeline):
     from .playhead import playing
 
     scene = context.scene
     if playing(scene) or (context.screen and context.screen.is_animation_playing):
         raise ValueError('Pause Timeline playback before selecting a drawing board')
     project = document(scene)
-    if not project.active:
+    board = drawing_target(scene, project, follow_timeline)
+    if not board:
         raise ValueError('Add a board before drawing')
-    target = project.active_id
-    if (follow_timeline and scene.sb_desk_strip_mode == 'TIMELINE'
-            and not scene.sb_desk_disable_timeline_display):
-        _, marks = timeline_snapshot(scene)
-        target = board_at_frame(marks, scene.frame_current) or target
+    return project, board
 
-    board = next(b for b in project.boards if b.id == target)
+
+def select_active_board(context, *, follow_timeline=True):
+    """Resolve the click now, even if a scrub or pause is waiting for redraw."""
+    from ..reference.display import tag_redraw
+
+    scene = context.scene
+    project, board = _drawing_request(context, follow_timeline)
+    target = board.id
     ink = drawing_object(scene, project, board)
     layer = context.view_layer
     if ink.name not in layer.objects or ink.hide_viewport or ink.hide_select:
@@ -246,6 +258,60 @@ class SB_OT_desk_select_active(DeskDocument, bpy.types.Operator):
     def execute(self, context):
         try:
             select_active_board(context)
+            return {'FINISHED'}
+        except Exception as exc:
+            return _fail(self, exc)
+
+
+class SB_OT_create_blank_drawing(DeskDocument, bpy.types.Operator):
+    bl_idname = 'storyboard.create_blank_drawing'
+    bl_label = 'Create Blank Drawing'
+    bl_description = 'Add an empty Grease Pencil drawing to this board. Use Undo to recover deleted strokes instead'
+    bl_options = {'UNDO', 'INTERNAL'}
+
+    project_id: StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+    board_id: StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+    follow_timeline: BoolProperty(default=True, options={'HIDDEN', 'SKIP_SAVE'})
+
+    def execute(self, context):
+        from ..drawing.adapter import can_create_blank, new_drawing
+        from ..persistence import save
+        from ..reference.display import tag_redraw
+        from ..host import workspace
+
+        scene = context.scene
+        try:
+            project, board = _drawing_request(context, self.follow_timeline)
+            if (project.id, board.id) != (self.project_id, self.board_id):
+                raise ValueError('The drawing target changed. Check the board and try again.')
+            if not can_create_blank(project, board):
+                raise ValueError('Check the existing drawing in the Outliner. No drawing was replaced.')
+            if workspace.HANDOFF or bpy.app.is_job_running('RENDER'):
+                raise ValueError('Wait for board switching or rendering to finish')
+            text = bpy.data.texts[scene['sb_document']]
+            if scene.library or text.library:
+                raise ValueError('Use a local editable storyboard to create a drawing')
+            with canvas_override(context):
+                if context.object and context.object.mode != 'OBJECT':
+                    if bpy.ops.object.mode_set(mode='OBJECT') != {'FINISHED'}:
+                        raise ValueError('Switch to Object Mode before creating a drawing')
+                previous = text.as_string()
+                ink = new_drawing(scene, project, board)
+                try:
+                    project.active_id = board.id
+                    project.revision += 1
+                    show_board(context, scene, project, board.id, scrub=True)
+                    assert_target(context, scene, project)
+                    write_document(scene, project)
+                except Exception:
+                    bpy.data.objects.remove(ink, do_unlink=True)
+                    if text.as_string() != previous:
+                        text.from_string(previous)
+                    raise
+            sync_details(scene, project=project)
+            save.STATUS[scene.name] = 'Unsaved changes'
+            tag_redraw()
+            self.report({'INFO'}, f'Created a blank drawing on {board.name}. Choose Draw to sketch.')
             return {'FINISHED'}
         except Exception as exc:
             return _fail(self, exc)
@@ -363,7 +429,8 @@ PROPERTIES = {
     'sb_desk_dialogue': lambda: StringProperty(name='Dialogue'),
     'sb_desk_loaded_board': lambda: StringProperty(options={'HIDDEN'}),
 }
-CLASSES = (SB_OT_desk_open, SB_OT_desk_tool, SB_OT_desk_select_active, SB_OT_desk_fit,
+CLASSES = (SB_OT_desk_open, SB_OT_desk_tool, SB_OT_desk_select_active,
+           SB_OT_create_blank_drawing, SB_OT_desk_fit,
            SB_OT_desk_refresh_details,
            SB_OT_desk_apply_details, SB_OT_desk_delete)
 

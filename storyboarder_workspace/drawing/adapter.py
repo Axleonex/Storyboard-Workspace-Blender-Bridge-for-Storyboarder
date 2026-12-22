@@ -41,10 +41,27 @@ def new_drawing(scene, project, board):
     board.object_name = obj.name
     return obj
 
+class MissingDrawing(ValueError):
+    """The ink object is absent and no surviving object claims this board."""
+
+
+def can_create_blank(project, board):
+    """An unlinked, renamed or conflicting drawing is not evidence of deletion."""
+    if not board.object_name or bpy.data.objects.get(board.object_name) is not None:
+        return False
+    if any(other.id != board.id and other.object_name == board.object_name for other in project.boards):
+        return False
+    return not any(obj.get('sb_board') == board.id and
+                   (obj.type == INK_OBJECT_TYPE or obj.get('sb_role') == 'ink')
+                   for obj in bpy.data.objects)
+
+
 def drawing_object(scene, project, board):
     obj = scene.objects.get(board.object_name)
     if obj is None or obj.type != INK_OBJECT_TYPE or obj.get('sb_project') != project.id or obj.get('sb_board') != board.id:
-        raise ValueError('Drawing link is missing or ambiguous. Restore the linked drawing; identity is never guessed.')
+        if can_create_blank(project, board):
+            raise MissingDrawing(f'{board.name} has no drawing. Undo the deletion or use Create Blank Drawing in Drawing tools.')
+        raise ValueError(f'Check the existing drawing for {board.name} in the Outliner. Expected "{board.object_name}".')
     return obj
 
 def duplicate_drawing(scene, project, original, clone):

@@ -91,6 +91,33 @@ class SB_PT_desk_settings(DeskPanel, bpy.types.Panel):
         self.layout.prop(context.scene, 'sb_desk_disable_timeline_display')
 
 
+def draw_ink_recovery(layout, scene, project, *, follow_timeline):
+    from ..drawing.adapter import MissingDrawing, drawing_object
+    from .operators import drawing_target
+
+    if playing(scene):
+        return
+    board = drawing_target(scene, project, follow_timeline)
+    if not board:
+        return
+    try:
+        drawing_object(scene, project, board)
+        return
+    except MissingDrawing:
+        box = layout.box()
+    except ValueError:
+        box = layout.box()
+        box.label(text='Check drawing in Outliner', icon='ERROR')
+        box.label(text=board.object_name)
+        return
+    box.label(text=f'Missing drawing: {board.name}', icon='ERROR')
+    box.label(text='Undo to restore strokes.')
+    op = box.operator('storyboard.create_blank_drawing', icon='ADD')
+    op.project_id = project.id
+    op.board_id = board.id
+    op.follow_timeline = follow_timeline
+
+
 class SB_PT_desk_drawing(DeskPanel, bpy.types.Panel):
     bl_label = 'Drawing tools'
     bl_idname = 'SB_PT_desk_drawing'
@@ -107,6 +134,14 @@ class SB_PT_desk_drawing(DeskPanel, bpy.types.Panel):
         row.operator('storyboard.desk_tool', text='Erase', icon='BRUSH_DATA').action = 'ERASE'
         row.operator('storyboard.desk_fit', text='Fit', icon='VIEW_CAMERA')
         layout.operator('storyboard.desk_select_active', icon='RESTRICT_SELECT_OFF')
+        if not playing(context.scene):
+            from .filmstrip import timeline_snapshot
+
+            try:
+                snapshot, _ = timeline_snapshot(context.scene)
+                draw_ink_recovery(layout, context.scene, snapshot, follow_timeline=True)
+            except ValueError as exc:
+                layout.label(text=str(exc), icon='ERROR')
         brush = _drawing_brush(context)
         if brush:
             layout.label(text=brush.name)

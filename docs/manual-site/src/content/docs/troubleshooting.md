@@ -11,6 +11,8 @@ description: Resolve common drawing, playback, reference, and file exchange prob
 | A board is missing from the Timeline | Find it in **Cards** and give it a positive duration. Use **Fit Boards** if the exposure is outside the visible range. |
 | The filmstrip shows old artwork | Click **Refresh Thumbnails**. For the animation scene, use **Refresh Reference Images**. |
 | The Board panel shows **Refresh Board Details** | Click it to load the selected board’s fields. |
+| I deleted a sketch and the board has no drawing | To recover the strokes, undo the deletion or open a backup. To start over, check the board name under **Desk → Drawing tools**, click **Create Blank Drawing**, then **Draw**. This keeps the board, timing, text and imported images. |
+| The Desk asks me to check the drawing in the Outliner | A drawing may have been renamed or unlinked. Restore its original name or scene link. The Desk blocks blank replacements when an existing drawing could belong to that board. |
 | A board reports a missing image | Select it. In **N → Storyboard**, use the visible **Relink** action and select the original image or replacement. |
 | Save or export reports missing audio | Restore the original audio in the source media folder. Reimport if needed. |
 | The source file changed since import | Reimport the current `.storyboarder` file before saving back to that folder. Save an editable `.blend` for any Blender work first. |
