@@ -7,7 +7,7 @@ description: Resolve common drawing, playback, reference, and file exchange prob
 | --- | --- |
 | The Desk tab is gone | Select your storyboard scene. Use **N → Storyboard → Reopen Storyboard Deck** or **F3 → Open Storyboard Desk**. |
 | The board has an orange outline and the pen draws nothing | Stop playback. Click **Draw** to enter Grease Pencil Draw Mode on the selected board. |
-| Scrubbing leaves the same board visible | Check **Disable Automatic Timeline Board Display** and scrub inside a board’s exposure. |
+| Scrubbing leaves the same board visible | Uncheck **Desk → Settings → Disable Automatic Timeline Board Display** and drag the ruler to a different board. |
 | A board is missing from the Timeline | Find it in **Cards** and give it a positive duration. Use **Fit Boards** if the exposure is outside the visible range. |
 | The filmstrip shows old artwork | Click **Refresh Thumbnails**. For the animation scene, use **Refresh Reference Images**. |
 | The Board panel shows **Refresh Board Details** | Click it to load the selected board’s fields. |

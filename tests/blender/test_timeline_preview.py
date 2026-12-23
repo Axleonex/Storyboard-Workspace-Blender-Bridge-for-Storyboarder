@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import sys
 import wave
 
@@ -34,6 +35,7 @@ scene = bpy.context.scene
 project = document(scene)
 first, middle, last = [board.id for board in project.boards]
 assert scene.frame_end == 144
+assert not scene.sb_desk_disable_timeline_display
 assert scene.sb_desk_strip_mode == 'TIMELINE'
 scene.sb_desk_strip_mode = 'CARDS'
 assert scene.sb_desk_strip_mode == 'CARDS'
@@ -59,6 +61,25 @@ assert scene.sb_desk_loaded_board == f'{project.id}:{middle}'
 assert (scene.sb_desk_notes, scene.sb_desk_dialogue, scene.sb_desk_duration_frames) == ('', '', 48)
 assert bpy.data.texts[scene['sb_document']].as_string() == payload
 assert [card['rect'][2] for card in scrub['cards']] == [144, 192, 240]
+
+
+def strip_state():
+    # Fixed viewport spanning frames 1..145, with the real Desk drawing code.
+    region = SimpleNamespace(type='WINDOW', width=576, height=180,
+                             view2d=SimpleNamespace(region_to_view=lambda x, y: (1 + x / 4, y)))
+    ctx = SimpleNamespace(scene=scene, area=SimpleNamespace(regions=[region]),
+                          preferences=SimpleNamespace(system=SimpleNamespace(ui_scale=1)))
+    snapshot, cuts = filmstrip.timeline_snapshot(scene)
+    geo = filmstrip._geometry(ctx, snapshot, cuts)
+    return geo['active_id'], geo['playhead_x']
+
+
+def length_target():
+    popup = next(cls for cls in filmstrip.CLASSES if cls.bl_idname == 'storyboard.desk_board_length')
+    props = SimpleNamespace()
+    wm = SimpleNamespace(invoke_popup=lambda op: {'RUNNING_MODAL'})
+    popup.invoke(props, SimpleNamespace(scene=scene, window_manager=wm), None)
+    return props.board_id, props.frames
 
 
 def shown_boards():
@@ -89,7 +110,27 @@ assert shown_boards() == {middle} and scene.frame_current == 37
 scene.frame_set(85)
 playhead.apply_pending()
 assert shown_boards() == {middle}
+assert strip_state() == (middle, 336)
+assert length_target() == (middle, 48)
+assert document(scene).active_id == middle
+assert scene.sb_desk_loaded_board == f'{project.id}:{middle}'
+assert operators.drawing_target(scene, document(scene), True).id == middle
 scene.sb_desk_disable_timeline_display = False
+playhead.apply_pending()
+assert strip_state() == (last, 336)
+assert length_target() == (last, 60)
+# A drag already waiting on the timer must not change selection after the toggle.
+scene.frame_set(10)
+assert scene.as_pointer() in playhead.SCRUB_PENDING
+scene.sb_desk_disable_timeline_display = True
+assert scene.as_pointer() not in playhead.SCRUB_PENDING
+playhead.apply_pending()
+assert strip_state() == (last, 36)
+assert document(scene).active_id == last
+scene.sb_desk_disable_timeline_display = False
+playhead.apply_pending()
+assert document(scene).active_id == first
+scene.frame_set(85)
 playhead.apply_pending()
 assert shown_boards() == {last}
 assert bpy.ops.storyboard.select(board_id=middle, seek_timeline=True) == {'FINISHED'}
@@ -149,6 +190,7 @@ playhead.started(scene)
 scene.frame_set(102)
 playhead.apply_pending()
 assert shown_boards() == {last}
+assert strip_state() == (last, 404)
 playhead.stopped(scene)
 playhead.apply_pending()
 assert scene.frame_current == 102 and document(scene).active_id == last

@@ -304,15 +304,20 @@ def set_board_duration(scene, project_id, board_id, *, frames=None, duration_ms=
 
 
 def _geometry(context, project, marks=None):
-    from .playhead import active as preview_board
+    from .playhead import active as preview_board, playing
     scale = context.preferences.system.ui_scale
     region = _window_region(context)
     scene = context.scene
     if scene.sb_desk_strip_mode == 'TIMELINE':
         first = region.view2d.region_to_view(0, 0)[0]
         last = region.view2d.region_to_view(region.width, 0)[0]
-        return timeline_layout(region.width, region.height, _marks(scene, project) if marks is None else marks,
-                               first, last, scene.frame_current, scale, project.aspect)
+        cuts = _marks(scene, project) if marks is None else marks
+        geometry = timeline_layout(region.width, region.height, cuts, first, last,
+                                   scene.frame_current, scale, project.aspect)
+        # The ruler keeps moving in manual mode, but the outlined card stays selected.
+        if scene.sb_desk_disable_timeline_display and not playing(scene):
+            geometry['active_id'] = project.active_id
+        return geometry
 
     offset = scene.get('sb_desk_strip_offset', 0)
     geometry = layout(region.width, region.height, len(project.boards), offset, scale, project.aspect)
@@ -567,7 +572,9 @@ def _classes():
             scene = context.scene
             try:
                 project, marks = timeline_snapshot(scene)
-                board_id = board_at_frame(marks, scene.frame_current) or project.active_id
+                board_id = project.active_id
+                if not scene.sb_desk_disable_timeline_display:
+                    board_id = board_at_frame(marks, scene.frame_current) or board_id
                 for board, (_, start, end) in zip(project.boards, marks):
                     if board.id == board_id:
                         # Initializing the slider should not apply an edit.

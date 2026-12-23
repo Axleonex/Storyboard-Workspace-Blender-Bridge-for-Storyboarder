@@ -41,7 +41,7 @@ Enable **Storyboard Workspace**. In the 3D Viewport, press **N** and open the **
 
 1. **Draw.** In the Desk, **Draw** and **Erase** select the drawing under the playhead. To reselect it without switching brushes, click **Drawing tools → Select Active Board**. In Cards or with automatic Timeline display disabled, these controls use your manually selected board. If you delete a Grease Pencil object, you can still return to the board. Click **Draw** to start a new sketch, or **Board → Add Grease Pencil** to add a blank drawing.
 2. **Edit board text.** Under **Board**, edit the name, notes or dialogue. Click **Apply Text Edits** or enable **Auto-Apply Text Edits**. Save the `.blend` to keep your changes.
-3. **Time the shot.** Change **Seconds** or **Frames** in the Board panel. Both values update together. Start dragging on the numbered ruler above the thumbnails to scrub through the boards.
+3. **Time the shot.** Change **Seconds** or **Frames** in the Board panel. Both values update together. Drag the numbered ruler above the thumbnails to scrub through the boards. To move the playhead while keeping the selected board, check **Desk → Settings → Disable Automatic Timeline Board Display**.
 4. **Pause and resume.** Press **Play** in the Desk Timeline. **Notes** and **Dialogue** stay visible and follow each board, including unapplied edits. Pause to select the card at that frame and edit its details in the sidebar. Press **Play** again to continue.
 5. **Review the sequence.** Use **Move Back** or **Move Forward** to reorder shots. Click **Playback** again after editing to rebuild the preview.
 

@@ -51,7 +51,7 @@ Use the menu in the filmstrip header to switch between **Timeline** and **Cards*
 - **Cards** shows equal-width thumbnails. Click a card to select it. Use the mouse wheel over the cards or the header arrows to page through the set.
 - **Fit Boards** frames the entire sequence in the Timeline. The filmstrip’s refresh button and **Desk → Refresh Thumbnails** render new previews from your artwork.
 
-Turn on **Desk → Settings → Disable Automatic Timeline Board Display** to keep manual selection while scrubbing. The scene remembers this setting in the `.blend`.
+Turn on **Desk → Settings → Disable Automatic Timeline Board Display** to move the playhead while keeping the selected card, drawing and sidebar on the same board. Uncheck it to follow the playhead again immediately. Playback still previews each shot and selects the current board when paused. Save the `.blend` to keep this setting for the scene.
 
 ### Board panel
 
@@ -77,7 +77,7 @@ The **Storyboard** sidebar also offers **Previous**, **Next**, **Add**, **Duplic
 2. Click the clock icon next to **Fit Boards**. Its tooltip says **Board Length**.
 3. Drag the **Frames** slider or type a frame count. The Timeline updates as you edit.
 
-If the playhead is outside every board range, **Board Length** edits the selected board. Check the board name in the popup before changing its length.
+**Board Length** edits the selected board when automatic Timeline display is disabled or the playhead is outside every board range. Check the board name in the popup before changing its length.
 
 Board durations use seconds and the scene frame rate. For example, two seconds at 24 fps spans 48 frames. A board with zero frames stays in **Cards** and the **Board** panel. Give it a positive duration to show it in the Timeline. Very short boards can round down to zero frames.
 
@@ -234,7 +234,7 @@ The capture renders a still frame as the board’s reference image. The board re
 | --- | --- |
 | The Desk tab is gone | Select your storyboard scene. Use **N → Storyboard → Reopen Storyboard Deck** or **F3 → Open Storyboard Desk**. |
 | The board has an orange outline and the pen draws nothing | Stop playback. Click **Draw** to enter Grease Pencil Draw Mode on the selected board. |
-| Scrubbing leaves the same board visible | Check **Disable Automatic Timeline Board Display** and scrub inside a board’s exposure. |
+| Scrubbing leaves the same board visible | Uncheck **Desk → Settings → Disable Automatic Timeline Board Display** and drag the ruler to a different board. |
 | A board is missing from the Timeline | Find it in **Cards** and give it a positive duration. Use **Fit Boards** if the exposure is outside the visible range. |
 | The filmstrip shows old artwork | Click **Refresh Thumbnails**. For the animation scene, use **Refresh Reference Images**. |
 | The Board panel shows **Refresh Board Details** | Click it to load the selected board’s fields. |

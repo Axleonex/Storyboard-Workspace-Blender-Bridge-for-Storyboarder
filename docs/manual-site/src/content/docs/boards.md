@@ -11,7 +11,7 @@ Use the menu in the filmstrip header to switch between **Timeline** and **Cards*
 - **Cards** shows equal-width thumbnails. Click a card to select it. Use the mouse wheel over the cards or the header arrows to page through the set.
 - **Fit Boards** frames the entire sequence in the Timeline. The filmstrip’s refresh button and **Desk → Refresh Thumbnails** render new previews from your artwork.
 
-Turn on **Desk → Settings → Disable Automatic Timeline Board Display** to keep manual selection while scrubbing. The scene remembers this setting in the `.blend`.
+Turn on **Desk → Settings → Disable Automatic Timeline Board Display** to move the playhead while keeping the selected card, drawing and sidebar on the same board. Uncheck it to follow the playhead again immediately. Playback still previews each shot and selects the current board when paused. Save the `.blend` to keep this setting for the scene.
 
 ### Board panel
 
@@ -37,6 +37,6 @@ The **Storyboard** sidebar also offers **Previous**, **Next**, **Add**, **Duplic
 2. Click the clock icon next to **Fit Boards**. Its tooltip says **Board Length**.
 3. Drag the **Frames** slider or type a frame count. The Timeline updates as you edit.
 
-If the playhead is outside every board range, **Board Length** edits the selected board. Check the board name in the popup before changing its length.
+**Board Length** edits the selected board when automatic Timeline display is disabled or the playhead is outside every board range. Check the board name in the popup before changing its length.
 
 Board durations use seconds and the scene frame rate. For example, two seconds at 24 fps spans 48 frames. A board with zero frames stays in **Cards** and the **Board** panel. Give it a positive duration to show it in the Timeline. Very short boards can round down to zero frames.

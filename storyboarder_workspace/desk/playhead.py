@@ -183,7 +183,13 @@ def frame_changed(scene, *_args):
 
 
 def _display_setting_changed(scene, _context):
-    frame_changed(scene)
+    from ..reference.display import tag_redraw
+
+    if scene.sb_desk_disable_timeline_display:
+        SCRUB_PENDING.pop(scene.as_pointer(), None)
+    else:
+        frame_changed(scene)
+    tag_redraw()
 
 
 @persistent
@@ -271,7 +277,7 @@ HANDLERS = {
 def register():
     bpy.types.Scene.sb_desk_disable_timeline_display = bpy.props.BoolProperty(
         name='Disable Automatic Timeline Board Display', default=False,
-        description='Keep manual selection when scrubbing. Pausing playback always selects the board at the playhead',
+        description='Keep the selected card, drawing and Board Length target while scrubbing. Pause selects the board at the playhead',
         update=_display_setting_changed)
     for name, handler in HANDLERS.items():
         group = getattr(bpy.app.handlers, name, None)
