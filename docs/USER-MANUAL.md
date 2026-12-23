@@ -1,6 +1,6 @@
 # Storyboard Workspace user manual
 
-For add-on version **0.5.13** in Blender and Bforartists.
+For add-on version **0.5.14** in Blender and Bforartists.
 
 - [Install and open the Desk](#install-and-open-the-desk)
 - [Select, time, and arrange boards](#select-time-and-arrange-boards)
@@ -126,7 +126,7 @@ Edits to preview strips stay in the preview. Use the **Board** panel to change t
 | Keep editable work | **Save .blend** | Saves editable strokes, board data, and packed media. |
 | Update one board | **Save Board to Storyboarder** | Saves artwork as a Fill layer plus current Notes and Dialogue. |
 | Update the original project | **Save to Folder** | Publishes board order, durations, applied text edits, and artwork. |
-| Share a separate copy | **Export Storyboarder copy** | Writes a new `.storyboarder` project and its media. |
+| Share a separate copy | **Export Storyboarder Copy** | Writes a new `.storyboarder` project and its media. |
 
 Find **Save .blend** and **Save to Folder** under **Desk → Saving**. Find the other two commands under **Desk → Import / capture / export**.
 
@@ -164,10 +164,14 @@ The import creates a new storyboard scene. Use that scene to continue the file e
 
 ### Export a separate Storyboarder copy
 
-1. Choose **Export Storyboarder copy** in the Desk.
-2. Enter a destination folder that does not exist yet.
-3. Review the flattening notice and acknowledge it to export.
-4. In Storyboarder, open `storyboard.storyboarder` from that new folder.
+1. Choose **Export Storyboarder Copy** in the Desk.
+2. Choose the folder where you want the copy. An existing folder is fine.
+3. Review the export options. Check **Flatten artwork and omit unsupported source data** if you accept one combined image per board in the copy. Your original stays intact.
+4. Export, then click **Open Folder** in the confirmation or under **Last export** in the Desk. Open the `.storyboarder` file in Storyboarder.
+
+For a project called *My Film*, the first copy goes into `My Film-Export/My Film-Export.storyboarder`. The next copy goes into `My Film-Export-2/My Film-Export-2.storyboarder`. Each export keeps the earlier copies.
+
+Before rendering, the exporter checks the destination and audio files. It copies WAV, MP3, OGG, FLAC and MP4 audio unchanged. Playback depends on the codecs your Storyboarder installation supports.
 
 The folder contains the project, its `images/` and audio, a numbered PNG `sequence/`, and `manifest.json`. Keep the folder together when moving or sharing it. The manifest records the Blender board names. Storyboarder generates its own shot labels.
 
@@ -246,9 +250,10 @@ The capture renders a still frame as the board’s reference image. The board re
 | I deleted a sketch and the board has no drawing | Return to the board with the arrows, cards or Timeline. Choose **Draw** to start over or **Add Grease Pencil** to leave a blank drawing before saving or exporting. To recover the old strokes, undo the deletion or open a backup. |
 | The Desk asks me to check the drawing in the Outliner | A drawing may have been renamed or unlinked. Restore its original name or scene link. The Desk blocks blank replacements when an existing drawing could belong to that board. |
 | A board reports a missing image | Select it. In **N → Storyboard**, use the visible **Relink** action and select the original image or replacement. |
+| I cannot find my exported project | Click **Open Folder** under **Last export** during the same session. Look for a folder ending in `-Export` or a number such as `-Export-2`. The project file has the same name as its folder plus `.storyboarder`. |
 | Save or export reports missing audio | Restore the original audio in the source media folder. Reimport if needed. |
 | The source file changed since import | Use **Save Board to Storyboarder** to review changes to a single board. Before a full folder sync, save a separate `.blend` and reimport the current `.storyboarder` file into a new scene. |
-| Folder sync is unavailable | Import from a local Windows drive with Recycle Bin support. For a standalone project, use **Export Storyboarder copy**. |
+| Folder sync is unavailable | Import from a local Windows drive with Recycle Bin support. For a standalone project, use **Export Storyboarder Copy**. |
 | Camera Background asks for a camera | Set the animation scene’s active camera. Use a local camera with single-user data or use **Set Viewport Overlay**. |
 | Playback media disappears after reopening | Run **Build Playback** from the drawing workspace. |
 | Blender 4.3 blocks return from a tracing scene | Save the file and restart Blender. Then reopen the `.blend`. [Compatibility notes](COMPATIBILITY.md) |

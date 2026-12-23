@@ -18,14 +18,14 @@ The second board in *Mountain Mail* lasts **2 seconds at 24 fps**. After export,
 
 ## Install
 
-**Storyboard Workspace 0.5.13** lets you switch between Ink and Trace on the current board. Save one board to Storyboarder with its artwork, Notes and Dialogue. If both apps changed the same text, choose which version to keep.
+**Storyboard Workspace 0.5.14** adds named export folders, MP4 audio copying and an **Open Folder** shortcut. You can also switch between Ink and Trace on the current board. Save one board to Storyboarder with its artwork, Notes and Dialogue. If both apps changed the same text, choose which version to keep.
 
-Choose the ZIP for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
+For this 0.5.14 preview, use the supplied ZIP or build it from this checkout with `python scripts/build_extension.py` and look in `dist/`. The links below point to the latest public release, which may be older. Open **Edit → Preferences** and install the ZIP without extracting it.
 
 | Blender version | Installer | Preferences |
 | --- | --- | --- |
-| 4.2 through 5.x | [Download extension ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.13/storyboarder_workspace-0.5.13.zip) | **Get Extensions → ▾ → Install from Disk** |
-| 4.0 or 4.1 | [Download legacy ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.13/storyboarder_workspace-0.5.13-legacy.zip) | **Add-ons → Install** |
+| 4.2 through 5.x | [Choose the extension ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/latest) | **Get Extensions → ▾ → Install from Disk** |
+| 4.0 or 4.1 | [Choose the legacy ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/latest) | **Add-ons → Install** |
 
 Enable **Storyboard Workspace**. In the 3D Viewport, press **N** and open the **Storyboard** tab.
 
@@ -53,7 +53,7 @@ To plan a 3D shot, [use boards as references](docs/USER-MANUAL.md#place-board-im
 
 Save a `.blend` first to keep your Grease Pencil strokes editable. Storyboarder receives the drawings as images.
 
-- **Create a separate copy.** In the Desk, choose **Import / capture / export → Export Storyboarder copy**. Pick a new folder, then open `storyboard.storyboarder` from that folder in Storyboarder.
+- **Create a separate copy.** In the Desk, choose **Import / capture / export → Export Storyboarder Copy**. Choose an existing folder, review the flattening notice, check the box and export. Click **Open Folder** to find the new project, for example `My Film-Export/My Film-Export.storyboarder`. Exporting again creates `My Film-Export-2` and preserves the first copy.
 - **Update one board.** Close the project in Storyboarder. In the Desk, choose **Import / capture / export → Save Board to Storyboarder**. This sends artwork and applies the current Notes and Dialogue, even with Auto-Apply off. For conflicts, choose the version to keep for each field. Other boards and their order are preserved.
 - **Update the original project.** Close the project in Storyboarder, then choose **Saving → Save to Folder** in Blender. Reopen the project in Storyboarder to see the changes. Folder sync requires a local Windows drive with Recycle Bin support. **It also removes boards you deleted in Blender.**
 

@@ -7,8 +7,8 @@ Install the ZIP that matches your Blender version.
 
 | Host version | Installer | Where to install |
 | --- | --- | --- |
-| Blender 4.2 through 5.x | [Extension ZIP](/downloads/storyboarder_workspace-0.5.13.zip) | **Edit → Preferences → Get Extensions → menu → Install from Disk** |
-| Blender 4.0 or 4.1 | [Legacy add-on ZIP](/downloads/storyboarder_workspace-0.5.13-legacy.zip) | **Edit → Preferences → Add-ons → Install** |
+| Blender 4.2 through 5.x | [Extension ZIP](/downloads/storyboarder_workspace-0.5.14.zip) | **Edit → Preferences → Get Extensions → menu → Install from Disk** |
+| Blender 4.0 or 4.1 | [Legacy add-on ZIP](/downloads/storyboarder_workspace-0.5.14-legacy.zip) | **Edit → Preferences → Add-ons → Install** |
 
 1. Select the ZIP in the installer and enable **Storyboard Workspace** if prompted.
 2. Hover over a 3D viewport and press **N**. Open the **Storyboard** sidebar tab.

@@ -14,9 +14,10 @@ description: Resolve common drawing, playback, reference, and file exchange prob
 | I deleted a sketch and the board has no drawing | Return to the board with the arrows, cards or Timeline. Choose **Draw** to start over or **Add Grease Pencil** to leave a blank drawing before saving or exporting. To recover the old strokes, undo the deletion or open a backup. |
 | The Desk asks me to check the drawing in the Outliner | A drawing may have been renamed or unlinked. Restore its original name or scene link. The Desk blocks blank replacements when an existing drawing could belong to that board. |
 | A board reports a missing image | Select it. In **N → Storyboard**, use the visible **Relink** action and select the original image or replacement. |
+| I cannot find my exported project | Click **Open Folder** under **Last export** during the same session. Look for a folder ending in `-Export` or a number such as `-Export-2`. The project file has the same name as its folder plus `.storyboarder`. |
 | Save or export reports missing audio | Restore the original audio in the source media folder. Reimport if needed. |
 | The source file changed since import | Use **Save Board to Storyboarder** to review changes to a single board. Before a full folder sync, save a separate `.blend` and reimport the current `.storyboarder` file into a new scene. |
-| Folder sync is unavailable | Import from a local Windows drive with Recycle Bin support. For a standalone project, use **Export Storyboarder copy**. |
+| Folder sync is unavailable | Import from a local Windows drive with Recycle Bin support. For a standalone project, use **Export Storyboarder Copy**. |
 | Camera Background asks for a camera | Set the animation scene’s active camera. Use a local camera with single-user data or use **Set Viewport Overlay**. |
 | Playback media disappears after reopening | Run **Build Playback** from the drawing workspace. |
 | Blender 4.3 blocks return from a tracing scene | Save the file and restart Blender. Then reopen the `.blend`. |
