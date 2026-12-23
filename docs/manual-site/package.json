@@ -1,6 +1,6 @@
 {
   "name": "storyboard-workspace-manual",
-  "version": "0.5.10",
+  "version": "0.5.13",
   "private": true,
   "type": "module",
   "scripts": {
