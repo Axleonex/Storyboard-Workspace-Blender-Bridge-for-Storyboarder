@@ -20,12 +20,12 @@ The second board in *Mountain Mail* lasts **2 seconds at 24 fps**. After export,
 
 **Storyboard Workspace 0.5.14** adds named export folders, MP4 audio copying and an **Open Folder** shortcut. You can also switch between Ink and Trace on the current board. Save one board to Storyboarder with its artwork, Notes and Dialogue. If both apps changed the same text, choose which version to keep.
 
-For this 0.5.14 preview, use the supplied ZIP or build it from this checkout with `python scripts/build_extension.py` and look in `dist/`. The links below point to the latest public release, which may be older. Open **Edit → Preferences** and install the ZIP without extracting it.
+Choose the ZIP for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
 
 | Blender version | Installer | Preferences |
 | --- | --- | --- |
-| 4.2 through 5.x | [Choose the extension ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/latest) | **Get Extensions → ▾ → Install from Disk** |
-| 4.0 or 4.1 | [Choose the legacy ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/latest) | **Add-ons → Install** |
+| 4.2 through 5.x | [Download extension ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.14/storyboarder_workspace-0.5.14.zip) | **Get Extensions → ▾ → Install from Disk** |
+| 4.0 or 4.1 | [Download legacy ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.14/storyboarder_workspace-0.5.14-legacy.zip) | **Add-ons → Install** |
 
 Enable **Storyboard Workspace**. In the 3D Viewport, press **N** and open the **Storyboard** tab.
 
