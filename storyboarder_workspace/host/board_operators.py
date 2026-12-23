@@ -1,7 +1,7 @@
 from pathlib import Path
 import tempfile
 import bpy
-from bpy.props import StringProperty, IntProperty, FloatProperty, BoolProperty
+from bpy.props import StringProperty, IntProperty, FloatProperty, BoolProperty, EnumProperty
 from bpy_extras.io_utils import ImportHelper
 from ..domain.model import Project
 from ..interchange.reader import read_project
@@ -263,52 +263,103 @@ class SB_OT_export(StoryboardPoll,bpy.types.Operator):
             self.report({'INFO'},'Storyboarder copy exported'); return {'FINISHED'}
         except Exception as exc: return fail(self,exc)
 
+def _conflict_choice(label):
+    return EnumProperty(name=label, options={'SKIP_SAVE'}, default='ASK', items=[
+        ('ASK', 'Choose...', 'Select the version to keep before saving'),
+        ('BLENDER', 'Blender', 'Replace this field in Storyboarder with the Blender version'),
+        ('STORYBOARDER', 'Storyboarder', 'Keep this field from the original file'),
+    ])
+
+
+def _board_for_save(scene):
+    """Stage text in a detached document. Cancel and failed writes leave drafts intact."""
+    from ..desk.operators import _board_text
+    project = document(scene)
+    board = project.active
+    if board is None:
+        raise ValueError('Select a board before saving')
+    fields = _board_text(scene, project, board)
+    if board.notes != fields['notes'] or board.dialogue != fields['dialogue']:
+        board.notes, board.dialogue = fields['notes'], fields['dialogue']
+        project.revision += 1
+    return project
+
+
 class SB_OT_write_source(StoryboardPoll, bpy.types.Operator):
     bl_idname = 'storyboard.write_source_board'
     bl_label = 'Save Board to Storyboarder'
-    bl_description = 'Save the rendered artwork to the original Storyboarder board'
+    bl_description = 'Save this board\'s artwork, Notes and Dialogue to the original project'
     confirmed: BoolProperty(name='The original project is closed in Storyboarder', default=False,
                             options={'SKIP_SAVE'})
     board_id: StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+    review_token: StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+    artwork: _conflict_choice('Artwork')
+    notes: _conflict_choice('Notes')
+    dialogue: _conflict_choice('Dialogue')
 
     def invoke(self, context, _event):
-        from ..interchange.writeback import target
+        from ..interchange.writeback import review
         try:
-            project = document(context.scene)
-            target(project)
+            project = _board_for_save(context.scene)
+            preview = review(project)
             self.board_id = project.active_id
+            self.review_token = preview.token
             self.confirmed = False
-            return context.window_manager.invoke_props_dialog(self, width=440)
+            self.artwork = self.notes = self.dialogue = 'ASK'
+            self.conflicts = preview.conflicts
+            self.remote = preview.item
+            return context.window_manager.invoke_props_dialog(self, width=500)
         except Exception as exc:
             return fail(self, exc)
 
     def draw(self, context):
-        project = document(context.scene)
-        self.layout.label(text=f'{project.active.name} in {Path(project.source_path).name}')
-        self.layout.label(text='The new artwork becomes one editable Fill layer.')
-        self.layout.label(text='Earlier artwork files and a project backup are retained.')
-        self.layout.prop(self, 'confirmed')
+        project = _board_for_save(context.scene)
+        layout = self.layout
+        layout.label(text=f'{project.active.name} in {Path(project.source_path).name}')
+        layout.label(text='Save artwork as one Fill layer and apply current Notes and Dialogue.')
+        layout.label(text='Earlier artwork files and a project backup are retained.')
+        for key in self.conflicts:
+            box = layout.box()
+            if key == 'artwork':
+                box.label(text='Artwork changed in Storyboarder. Choose which to keep.', icon='ERROR')
+                box.label(text='Keeping Storyboarder artwork leaves your Blender drawing intact.')
+            else:
+                box.label(text=f'{key.title()} changed in both apps. Choose which to keep.', icon='ERROR')
+                for label, value in [('Blender', getattr(project.active, key)),
+                                     ('Storyboarder', self.remote.get(key))]:
+                    box.label(text=f"{label}: {value or '(empty)'}")
+                box.label(text='The chosen text will appear in both apps.')
+            box.prop(self, key)
+        layout.prop(self, 'confirmed')
 
     def execute(self, context):
         from ..capture.render import render_export_boards
-        from ..interchange.writeback import save_board, target
+        from ..desk.operators import sync_details
+        from ..interchange.writeback import review, save_board
         try:
             if not self.confirmed:
                 raise ValueError('Close the original project in Storyboarder before saving')
             scene = context.scene
-            project = document(scene)
+            project = _board_for_save(scene)
             if self.board_id != project.active_id:
                 raise ValueError('Board selection changed. Open Save Board to Storyboarder again')
-            target(project)
-            assert_target(context, scene, project)
-            save.validate_art(scene)
+            preview = review(project)
+            choices = {key: getattr(self, key) for key in preview.conflicts}
+            preview.check(choices, self.review_token)
+            keep_art = choices.get('artwork') == 'STORYBOARDER'
             with tempfile.TemporaryDirectory(prefix='storyboard-write-') as folder:
-                rendered = render_export_boards(context, scene, project, folder, board_id=self.board_id)
-                raw, item, _backup = save_board(project, rendered[self.board_id])
-            project.source = raw
-            project.active.source = item
+                image = None
+                if not keep_art:
+                    assert_target(context, scene, project)
+                    save.validate_art(scene)
+                    # Rendering temporarily selects cards. Do not expose staged edits until success.
+                    images = render_export_boards(context, scene, document(scene), folder, board_id=self.board_id)
+                    image = images[self.board_id]
+                save_board(project, image, choices=choices, token=preview.token)
             write_document(scene, project)
-            self.report({'INFO'}, 'Artwork saved. Reopen the project in Storyboarder.')
+            sync_details(scene, project=project)
+            message = 'Kept Storyboarder artwork. Text synced.' if keep_art else 'Artwork, Notes and Dialogue saved.'
+            self.report({'INFO'}, message + ' Reopen the project in Storyboarder.')
             return {'FINISHED'}
         except Exception as exc:
             return fail(self, exc)

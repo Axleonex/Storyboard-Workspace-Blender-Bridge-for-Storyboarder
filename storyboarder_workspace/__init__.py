@@ -1,5 +1,5 @@
 """Original native Blender storyboard workspace."""
-bl_info = {"name": "Storyboard Workspace", "author": "Storyboarder Porter contributors", "version": (0, 5, 10), "blender": (4, 0, 0), "location": "Storyboarder Desk workspace / 3D View > Sidebar > Desk", "category": "Animation"}
+bl_info = {"name": "Storyboard Workspace", "author": "Storyboarder Porter contributors", "version": (0, 5, 11), "blender": (4, 0, 0), "location": "Storyboarder Desk workspace / 3D View > Sidebar > Desk", "category": "Animation"}
 def register():
     from .host.board_operators import register as do_register
     do_register()

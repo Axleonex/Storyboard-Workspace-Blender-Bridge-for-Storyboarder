@@ -15,7 +15,7 @@ from ..capture import render
 from ..drawing.adapter import LEGACY_INK, drawing_object
 from ..host.workspace import DOC_KEY, document, write_document
 from ..interchange.folder_sync import read_source, source_file, sync_project
-from ..interchange.reader import media_path
+from ..interchange.reader import artwork_digest, media_path
 from ..interchange.recycle import can_recycle
 from ..media.revisions import verify_png
 from ..persistence.save import validate_art
@@ -117,6 +117,9 @@ def _sync(context, dirty=(), *, recheck=False):
                 if needs_render:
                     if board.source.get('sg') or board.source.get('link'):
                         raise ValueError(f'{board.name}: export a copy for Shot Generator or linked artwork')
+                    if (board.source_uid and board.source_art_digest and
+                            artwork_digest(path.parent, board.source) != board.source_art_digest):
+                        raise ValueError(f'{board.name}: artwork changed. Use Save Board to Storyboarder to review it')
                     image = render.render_export_boards(context, scene, project, folder, board_id=board.id)[board.id]
                     digest = verify_png(image)
                     if not board.source_uid or digest != old.get('digest'):
@@ -133,6 +136,8 @@ def _sync(context, dirty=(), *, recheck=False):
             for board in project.boards:
                 board.source = result.items[board.id]
                 board.source_uid = str(board.source['uid'])
+                if board.id in artwork:
+                    board.source_art_digest = artwork_digest(path.parent, board.source)
             write_document(scene, project)
             scene[ART_KEY] = json.dumps(new_records)
             BACKUPS[key] = str(result.backup)

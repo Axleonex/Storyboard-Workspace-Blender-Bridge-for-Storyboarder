@@ -27,6 +27,28 @@ def media_path(root, name):
     alternative = safe_path(root, name)
     return str(alternative if alternative.is_file() else candidate)
 
+def artwork_digest(root, item):
+    """Detect in-place image edits even when Storyboarder retains the same URLs."""
+    layers = item.get('layers', {})
+    if not isinstance(layers, dict) or not all(isinstance(v, dict) for v in layers.values()):
+        raise ValueError('Invalid artwork layers')
+    names = [item.get('url')] + [layers[key].get('url') for key in sorted(layers)]
+    digest = hashlib.sha256()
+    for name in names:
+        if not name:
+            continue
+        path = Path(media_path(root, name))
+        if not path.is_file():
+            digest.update(b'-')
+            continue
+        content = hashlib.sha256()
+        with path.open('rb') as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                content.update(chunk)
+        digest.update(b'+' + content.digest())
+    return digest.hexdigest()
+
+
 def read_project(filename):
     path = Path(filename).resolve()
     if path.stat().st_size > MAX_JSON:
@@ -68,10 +90,8 @@ def read_project(filename):
                     if spec.get("url"):
                         b.layers.append(Layer(kind, media_path(path.parent, spec["url"]),
                                               number(spec.get("opacity"), 1, 0, 1)))
-        # Validate every supplied path even when a composite is available.
-        for spec in layers.values():
-            if isinstance(spec, dict) and spec.get("url"):
-                media_path(path.parent, spec["url"])
+        # Check every supplied layer even when a composite is available.
+        b.source_art_digest = artwork_digest(path.parent, item)
         audio = item.get("audio") or {}
         if not isinstance(audio, dict):
             raise ValueError("Invalid audio")

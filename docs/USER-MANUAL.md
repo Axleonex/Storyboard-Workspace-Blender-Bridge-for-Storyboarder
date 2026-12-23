@@ -1,6 +1,6 @@
 # Storyboard Workspace user manual
 
-For add-on version **0.5.10** in Blender and Bforartists.
+For add-on version **0.5.11** in Blender and Bforartists.
 
 - [Install and open the Desk](#install-and-open-the-desk)
 - [Select, time, and arrange boards](#select-time-and-arrange-boards)
@@ -124,7 +124,7 @@ Edits to preview strips stay in the preview. Use the **Board** panel to change t
 | Goal | Command | Result |
 | --- | --- | --- |
 | Keep editable work | **Save .blend** | Saves editable strokes, board data, and packed media. |
-| Update one board’s artwork | **Save Board to Storyboarder** | Writes a rendered Fill layer to the original project. |
+| Update one board | **Save Board to Storyboarder** | Saves artwork as a Fill layer plus current Notes and Dialogue. |
 | Update the original project | **Save to Folder** | Publishes board order, durations, applied text edits, and artwork. |
 | Share a separate copy | **Export Storyboarder copy** | Writes a new `.storyboarder` project and its media. |
 
@@ -141,12 +141,14 @@ The import brings in board order, timing, notes, dialogue, supported raster artw
 ### Send edits to the original Storyboarder folder
 
 1. Save and close the project in Storyboarder.
-2. In Blender, apply any pending text edits.
-3. Pick **Save Board to Storyboarder** for one board’s artwork or **Save to Folder** for the whole project.
+2. For a full folder save, apply any pending text edits in Blender.
+3. Pick **Save Board to Storyboarder** for one board or **Save to Folder** for the whole project.
 4. Confirm the target project and wait for the save status.
 5. Reopen the original `.storyboarder` file in Storyboarder to see the edits.
 
-**Save Board to Storyboarder** keeps the board’s order, timing, and text in the original file. It saves a backup manifest and keeps the earlier artwork files.
+**Save Board to Storyboarder** finds the selected board by its original ID, even after a reorder. It saves artwork and applies the current Notes and Dialogue for this board, even with Auto-Apply off. It preserves timing, shot labels, audio and other boards. It backs up the project file and retains the earlier artwork files.
+
+If both apps edited the same text field, choose **Blender** or **Storyboarder** for that field. The chosen text appears in both apps. Text edited only in Storyboarder comes back into the Desk automatically. Choosing **Storyboarder** for changed artwork preserves the external image and leaves your Blender drawing intact. Subsequent saves ask again until you publish the Blender artwork or reimport. Save a separate `.blend` before reimporting to keep your editable work.
 
 **Save to Folder** works on local Windows drives with Recycle Bin support. It adds new boards, keeps unchanged artwork, and renders changed artwork into a Fill layer. **Enable Folder Autosave** uses the same rules after about seven seconds without edits. Close Storyboarder while it runs. Use **Pause Folder Autosave** before editing in Storyboarder. Enable it again after reopening the `.blend` if you want it active.
 
@@ -158,7 +160,7 @@ The import brings in board order, timing, notes, dialogue, supported raster artw
 2. Save a `.blend` for any Blender drawing you want to keep.
 3. Run **Import Storyboarder Scene** on the updated `.storyboarder` file.
 
-The import creates a new storyboard scene. Use that scene to continue the file exchange. If the original file changed after import, Blender blocks an older scene from writing over it. The workflow updates through saves and reimports.
+The import creates a new storyboard scene. Use that scene to continue the file exchange. Full-folder saves still require a matching project. Saving one board does not import unrelated changes into Blender.
 
 ### Export a separate Storyboarder copy
 
@@ -242,7 +244,7 @@ The capture renders a still frame as the board’s reference image. The board re
 | The Desk asks me to check the drawing in the Outliner | A drawing may have been renamed or unlinked. Restore its original name or scene link. The Desk blocks blank replacements when an existing drawing could belong to that board. |
 | A board reports a missing image | Select it. In **N → Storyboard**, use the visible **Relink** action and select the original image or replacement. |
 | Save or export reports missing audio | Restore the original audio in the source media folder. Reimport if needed. |
-| The source file changed since import | Reimport the current `.storyboarder` file before saving back to that folder. Save an editable `.blend` for any Blender work first. |
+| The source file changed since import | Use **Save Board to Storyboarder** to review changes to a single board. Before a full folder sync, save a separate `.blend` and reimport the current `.storyboarder` file into a new scene. |
 | Folder sync is unavailable | Import from a local Windows drive with Recycle Bin support. For a standalone project, use **Export Storyboarder copy**. |
 | Camera Background asks for a camera | Set the animation scene’s active camera. Use a local camera with single-user data or use **Set Viewport Overlay**. |
 | Playback media disappears after reopening | Run **Build Playback** from the drawing workspace. |

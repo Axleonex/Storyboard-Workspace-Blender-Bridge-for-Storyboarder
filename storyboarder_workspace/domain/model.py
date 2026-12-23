@@ -45,6 +45,7 @@ class Board:
     audio_sound: str = ""
     audio_duration_ms: float = 0.0
     source: dict = field(default_factory=dict)
+    source_art_digest: str = ""
     def clone(self):
         result = deepcopy(self)
         result.id = uid()

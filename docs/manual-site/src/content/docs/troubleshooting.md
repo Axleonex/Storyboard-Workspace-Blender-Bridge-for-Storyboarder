@@ -15,7 +15,7 @@ description: Resolve common drawing, playback, reference, and file exchange prob
 | The Desk asks me to check the drawing in the Outliner | A drawing may have been renamed or unlinked. Restore its original name or scene link. The Desk blocks blank replacements when an existing drawing could belong to that board. |
 | A board reports a missing image | Select it. In **N → Storyboard**, use the visible **Relink** action and select the original image or replacement. |
 | Save or export reports missing audio | Restore the original audio in the source media folder. Reimport if needed. |
-| The source file changed since import | Reimport the current `.storyboarder` file before saving back to that folder. Save an editable `.blend` for any Blender work first. |
+| The source file changed since import | Use **Save Board to Storyboarder** to review changes to a single board. Before a full folder sync, save a separate `.blend` and reimport the current `.storyboarder` file into a new scene. |
 | Folder sync is unavailable | Import from a local Windows drive with Recycle Bin support. For a standalone project, use **Export Storyboarder copy**. |
 | Camera Background asks for a camera | Set the animation scene’s active camera. Use a local camera with single-user data or use **Set Viewport Overlay**. |
 | Playback media disappears after reopening | Run **Build Playback** from the drawing workspace. |

@@ -11,7 +11,7 @@ Use **Save .blend** for the working file you edit in Blender. Use **Save to Fold
 | Goal | Command | Result |
 | --- | --- | --- |
 | Keep editable work | **Save .blend** | Saves editable strokes, board data, and packed media. |
-| Update one board’s artwork | **Save Board to Storyboarder** | Writes a rendered Fill layer to the original project. |
+| Update one board | **Save Board to Storyboarder** | Saves artwork as a Fill layer plus current Notes and Dialogue. |
 | Update the original project | **Save to Folder** | Publishes board order, durations, applied text edits, and artwork. |
 | Share a separate copy | **Export Storyboarder copy** | Writes a new `.storyboarder` project and its media. |
 
@@ -36,7 +36,9 @@ The import brings in board order, timing, notes, dialogue, supported raster artw
 The next folder save removes deleted boards from the original Storyboarder project. Use one `.storyboarder` file per folder for this workflow.
 :::
 
-**Save Board to Storyboarder** keeps the board’s order, timing, and text in the original file. It saves a backup manifest and keeps the earlier artwork files.
+**Save Board to Storyboarder** finds the selected board by its original ID, even after a reorder. It saves artwork and applies the current Notes and Dialogue for this board, even with Auto-Apply off. It preserves timing, shot labels, audio and other boards. It backs up the project file and retains the earlier artwork files.
+
+If both apps edited the same text field, choose **Blender** or **Storyboarder** for that field. The chosen text appears in both apps. Text edited only in Storyboarder comes back into the Desk automatically. Choosing **Storyboarder** for changed artwork preserves the external image and leaves your Blender drawing intact. Subsequent saves ask again until you publish the Blender artwork or reimport. Save a separate `.blend` before reimporting to keep your editable work.
 
 **Save to Folder** works on local Windows drives with Recycle Bin support. It adds new boards, keeps unchanged artwork, and renders changed artwork into a Fill layer. **Enable Folder Autosave** uses the same rules after about seven seconds without edits. Close Storyboarder while it runs. Use **Pause Folder Autosave** before editing in Storyboarder. Enable it again after reopening the `.blend` if you want it active.
 
@@ -46,7 +48,7 @@ The next folder save removes deleted boards from the original Storyboarder proje
 2. Save a `.blend` for any Blender drawing you want to keep.
 3. Run **Import Storyboarder Scene** on the updated `.storyboarder` file.
 
-The import creates a new storyboard scene. Use that scene to continue the file exchange. If the original file changed after import, Blender blocks an older scene from writing over it. The workflow updates through saves and reimports.
+The import creates a new storyboard scene. Use that scene to continue the file exchange. Full-folder saves still require a matching project. Saving one board does not import unrelated changes into Blender.
 
 ### Export a separate Storyboarder copy
 

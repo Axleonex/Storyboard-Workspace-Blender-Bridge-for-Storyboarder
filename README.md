@@ -18,7 +18,7 @@ The second board in *Mountain Mail* lasts **2 seconds at 24 fps**. After export,
 
 ## Install
 
-**Storyboard Workspace 0.5.10** keeps the playhead in place when you pause. Notes and Dialogue follow the current board during playback. Turn on **Auto-Apply Text Edits** in the Board panel to apply changes as you type.
+**Published release 0.5.10** keeps the playhead in place when you pause. Notes and Dialogue follow the current board during playback. Turn on **Auto-Apply Text Edits** in the Board panel to apply changes as you type.
 
 Choose the ZIP for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
 
@@ -52,6 +52,7 @@ To plan a 3D shot, [use boards as references](docs/USER-MANUAL.md#place-board-im
 Save a `.blend` first to keep your Grease Pencil strokes editable. Storyboarder receives the drawings as images.
 
 - **Create a separate copy.** In the Desk, choose **Import / capture / export → Export Storyboarder copy**. Pick a new folder, then open `storyboard.storyboarder` from that folder in Storyboarder.
+- **Update one board (local 0.5.11 build).** Close the project in Storyboarder. In the Desk, choose **Import / capture / export → Save Board to Storyboarder**. This sends artwork and applies the current Notes and Dialogue, even with Auto-Apply off. For conflicts, choose the version to keep for each field. Other boards and their order are preserved.
 - **Update the original project.** Close the project in Storyboarder, then choose **Saving → Save to Folder** in Blender. Reopen the project in Storyboarder to see the changes. Folder sync requires a local Windows drive with Recycle Bin support. **It also removes boards you deleted in Blender.**
 
 If you edit the project in Storyboarder later, save it and import it again in Blender. See the [exchange and recovery guide](docs/USER-MANUAL.md#save-and-exchange-projects) for single-board saves, autosave, and recovering deleted boards.
