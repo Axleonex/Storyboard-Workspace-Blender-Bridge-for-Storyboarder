@@ -145,6 +145,10 @@ class SB_PT_desk_drawing(DeskPanel, bpy.types.Panel):
         erase.operator('storyboard.desk_tool', text='Erase', icon='BRUSH_DATA').action = 'ERASE'
         row.operator('storyboard.desk_fit', text='Fit', icon='VIEW_CAMERA')
         layout.operator('storyboard.desk_select_active', icon='RESTRICT_SELECT_OFF')
+        obj = context.object
+        if (obj and obj.get('sb_role') == 'ink' and not playing(context.scene)
+                and len(obj.data.layers) > 1):
+            layout.prop_search(obj.data.layers, 'active', obj.data, 'layers', text='Layer')
         brush = _drawing_brush(context)
         if brush:
             layout.label(text=brush.name)
@@ -263,6 +267,11 @@ class SB_PT_desk_scene(DeskPanel, bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         scene = context.scene
+        op = _button(layout, 'storyboard.desk_trace', text='Trace with Grease Pencil', icon='GREASEPENCIL')
+        if op:
+            op.in_scene = False
+        layout.label(text='Trace on this board in the Desk.')
+        layout.separator()
         if hasattr(scene, 'sb_desk_target'):
             layout.prop(scene, 'sb_desk_target', text='3D Scene')
             if not scene.sb_desk_target:
@@ -275,7 +284,9 @@ class SB_PT_desk_scene(DeskPanel, bpy.types.Panel):
         op = _button(layout, 'storyboard.desk_send', text='Add All Board Images', icon='DUPLICATE')
         if op:
             op.all_boards = True
-        _button(layout, 'storyboard.desk_trace', text='Trace with Grease Pencil', icon='GREASEPENCIL')
+        op = _button(layout, 'storyboard.desk_trace', text='Trace in 3D Scene', icon='GREASEPENCIL')
+        if op:
+            op.in_scene = True
         layout.separator()
         from ..reference.ui import draw_launch
         draw_launch(layout, scene)
@@ -344,9 +355,10 @@ def draw_header(self, context):
             layout.operator('storyboard.save', text='', icon='FILE_TICK')
         except Exception:
             layout.label(text='Storyboard needs repair', icon='ERROR')
+    elif getattr(context.scene, 'sb_desk_source', None):
+        _button(layout, 'storyboard.desk_return', text='Return to storyboard', icon='BACK')
     else:
         layout.operator('storyboard.new', text='New storyboard', icon='ADD')
-        _button(layout, 'storyboard.desk_return', text='Return to storyboard', icon='BACK')
 
 
 CLASSES = (SB_PT_desk, SB_PT_desk_details, SB_PT_desk_drawing, SB_PT_desk_scene,

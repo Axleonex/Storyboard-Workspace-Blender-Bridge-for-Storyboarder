@@ -63,6 +63,7 @@ def send(context, all_boards=False, target=None):
     if context.window is None:
         raise ValueError('Open a Blender window before sending references')
     selected = project.active_id
+    frame, subframe = source.frame_current, source.frame_subframe
     original_mode = context.object.mode if context.object else 'OBJECT'
     chosen = project.boards if all_boards else [project.active]
     images, objects = [], []
@@ -73,7 +74,12 @@ def send(context, all_boards=False, target=None):
         # Rendering stays in source context. render_boards restores the active ID
         # in its finally block, including when a board render fails.
         with tempfile.TemporaryDirectory(prefix='storyboard-reference-') as folder:
-            paths = render_boards(context, source, project, Path(folder), width=960)
+            paths = render_boards(context, source, project, Path(folder), width=960,
+                                  board_id=None if all_boards else selected)
+            if (source.frame_current, source.frame_subframe) != (frame, subframe):
+                source.frame_set(frame, subframe=subframe)
+                from .playhead import clear_scrub
+                clear_scrub(source)
             for board in chosen:
                 image = packed_image(paths[board.id])
                 image.name = 'Reference · ' + board.name
@@ -370,10 +376,33 @@ class SB_OT_desk_send(bpy.types.Operator):
             return {'CANCELLED'}
 
 
+def trace_on_board(context):
+    """Use the same board resolution, drawing recovery and pen as Desk Draw."""
+    from .operators import activate_board_tool
+    from ..host.workspace import assert_target
+
+    activate_board_tool(context, 'DRAW', follow_timeline=True)
+    scene = context.scene
+    ink = assert_target(context, scene, document(scene))
+    layers = ink.data.layers
+    layer = layers.get('Trace')
+    if layer is not None and (layer.hide or layer.lock):
+        raise ValueError('Show and unlock the Trace layer before tracing')
+    if layer is None:
+        layer = layers.new('Trace', set_active=True)
+        if LEGACY_INK:
+            layer.use_lights = False
+    if not layer.frames:
+        layer.frames.new(1)
+    layers.active = layer
+    ink.data.update_tag()
+    return ink
+
+
 class SB_OT_desk_trace(bpy.types.Operator):
     bl_idname = 'storyboard.desk_trace'
     bl_label = 'Trace with Grease Pencil'
-    bl_description = 'Use the board as a guide and draw over it on a separate Grease Pencil object'
+    in_scene: BoolProperty(name='Trace in 3D Scene', default=False, options={'HIDDEN', 'SKIP_SAVE'})
     bl_options = {'REGISTER', 'UNDO'}
     board_id: StringProperty(options={'HIDDEN'})
 
@@ -381,8 +410,18 @@ class SB_OT_desk_trace(bpy.types.Operator):
     def poll(cls, context):
         return bool(context.scene and (context.scene.get('sb_document') or context.scene.sb_desk_source))
 
+    @classmethod
+    def description(cls, context, properties):
+        if properties.in_scene or not context.scene.get('sb_document'):
+            return 'Draw on an independent Grease Pencil object in the 3D scene. Return using the Desk header'
+        return 'Stay in the Desk and draw on the current board using its separate Trace layer'
+
     def execute(self, context):
         try:
+            if context.scene.get('sb_document') and not self.in_scene:
+                ink = trace_on_board(context)
+                self.report({'INFO'}, f'{ink.name}: drawing on the Trace layer')
+                return {'FINISHED'}
             obj = trace(context, self.board_id)
             self.report({'INFO'}, f'{obj.name}: drawing on a separate Trace layer')
             return {'FINISHED'}
@@ -425,7 +464,9 @@ class SB_OT_desk_return(bpy.types.Operator):
         open_desk(context)
         context.window.scene = source
         project = document(source)
-        show_board(context, source, project, project.active_id)
+        show_board(context, source, project, project.active_id, scrub=True, allow_missing_ink=True)
+        from .operators import sync_details
+        sync_details(source, project=project)
         return {'FINISHED'}
 
 
