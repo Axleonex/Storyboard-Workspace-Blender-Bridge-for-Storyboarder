@@ -1,11 +1,12 @@
 from pathlib import Path
 import tempfile
+import textwrap
 import bpy
 from bpy.props import StringProperty, IntProperty, FloatProperty, BoolProperty, EnumProperty
 from bpy_extras.io_utils import ImportHelper
 from ..domain.model import Project
 from ..interchange.reader import read_project
-from ..interchange.writer import export_project
+from ..interchange.writer import copy_destination, export_project, validate_export
 from ..interchange.compatibility import loss_report
 from ..drawing.adapter import new_drawing, duplicate_drawing
 from ..persistence import save
@@ -241,27 +242,89 @@ class SB_OT_return(bpy.types.Operator):
         except Exception as exc:
             return fail(self, exc)
 
-class SB_OT_export(StoryboardPoll,bpy.types.Operator):
-    bl_idname='storyboard.export_scene'; bl_label='Export Storyboarder Copy'
-    directory: StringProperty(name='New Destination Folder',subtype='DIR_PATH')
-    acknowledge: BoolProperty(name='Flatten artwork and omit unsupported source data',default=False)
-    def invoke(self,context,event):
-        context.window_manager.fileselect_add(self); return {'RUNNING_MODAL'}
-    def draw(self,context):
-        self.layout.prop(self,'acknowledge')
-        self.layout.label(text='Choose a new folder. Existing folders are preserved.')
-        for loss in loss_report(document(context.scene))[:8]: self.layout.label(text=loss)
-    def execute(self,context):
+# Session-only results. Avoid writing an absolute export path into the .blend.
+_LAST_EXPORT = {}
+
+
+def draw_export_copy(layout, context):
+    layout.operator('storyboard.export_scene', text='Export Storyboarder Copy', icon='EXPORT')
+    path = _LAST_EXPORT.get(context.scene.get('sb_project'))
+    if path:
+        box = layout.box()
+        box.label(text='Last export', icon='FILE_TICK')
+        for line in textwrap.wrap(path.name, max(14, int(context.region.width / 8) - 4)):
+            box.label(text=line)
+        box.operator('wm.path_open', text='Open Folder', icon='FILE_FOLDER').filepath = str(path.parent)
+
+
+def _export_complete(context, path):
+    def draw(menu, _context):
+        for line in textwrap.wrap(str(path), 55):
+            menu.layout.label(text=line)
+        menu.layout.operator('wm.path_open', text='Open Folder', icon='FILE_FOLDER').filepath = str(path.parent)
+
+    if not bpy.app.background and context.window:
+        context.window_manager.popup_menu(draw, title='Storyboarder copy saved', icon='FILE_TICK')
+
+
+class SB_OT_export(StoryboardPoll, bpy.types.Operator):
+    bl_idname = 'storyboard.export_scene'
+    bl_label = 'Export Storyboarder Copy'
+    bl_description = 'Create a separate Storyboarder project in a new subfolder without replacing any existing files'
+    directory: StringProperty(name='Destination Folder', subtype='DIR_PATH')
+    acknowledge: BoolProperty(
+        name='Flatten artwork and omit unsupported source data',
+        description='Combine each board into one image and leave unsupported fields out of the copy. Originals stay intact',
+        default=False, options={'SKIP_SAVE'})
+
+    def invoke(self, context, event):
+        context.window_manager.fileselect_add(self)
+        return {'RUNNING_MODAL'}
+
+    def draw(self, context):
+        self.layout.label(text='Choose a folder for your copy.')
+        self.layout.label(text='A new project subfolder will be created.')
+        self.layout.prop(self, 'acknowledge')
+        for loss in loss_report(document(context.scene))[:8]:
+            self.layout.label(text=loss)
+
+    def execute(self, context):
+        from ..capture.render import render_export_boards, audio_files
+        from ..desk.playhead import clear_scrub, playing
+
+        scene = context.scene
         try:
-            from ..capture.render import render_export_boards,audio_files
-            project=document(context.scene); save.validate_art(context.scene)
-            if not self.directory: raise ValueError('Choose a new destination folder')
-            if loss_report(project) and not self.acknowledge: raise ValueError('Acknowledge flattening and unsupported data in export options')
-            with tempfile.TemporaryDirectory(prefix='storyboard-export-') as folder:
-                rendered=render_export_boards(context,context.scene,project,folder)
-                export_project(project,self.directory,rendered,self.acknowledge,audio_files(project,Path(folder)/'audio'))
-            self.report({'INFO'},'Storyboarder copy exported'); return {'FINISHED'}
-        except Exception as exc: return fail(self,exc)
+            project = document(scene)
+            if playing(scene) or (context.screen and context.screen.is_animation_playing):
+                raise ValueError('Pause playback before exporting')
+            if not self.directory:
+                raise ValueError('Choose a destination folder')
+            if not scene.camera or scene.camera.name not in scene.objects:
+                raise ValueError('Restore the storyboard camera before exporting')
+            dest = copy_destination(project, bpy.path.abspath(self.directory))
+            save.validate_art(scene)
+            # Check the actual packed audio and write access on the target drive
+            # before incurring the cost of rendering every board.
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(prefix='.sb-check-', dir=dest.parent) as folder:
+                audio = audio_files(project, Path(folder) / 'audio')
+                validate_export(project, dest, self.acknowledge, audio)
+                frame = scene.frame_current, scene.frame_subframe
+                try:
+                    rendered = render_export_boards(context, scene, project, folder)
+                finally:
+                    if (scene.frame_current, scene.frame_subframe) != frame:
+                        scene.frame_set(frame[0], subframe=frame[1])
+                        clear_scrub(scene)
+                path = Path(export_project(project, dest, rendered, self.acknowledge, audio))
+        except Exception as exc:
+            return fail(self, exc)
+
+        _LAST_EXPORT[project.id] = path
+        self.report({'INFO'}, f'Storyboarder copy saved: {path}')
+        _export_complete(context, path)
+        return {'FINISHED'}
+
 
 def _conflict_choice(label):
     return EnumProperty(name=label, options={'SKIP_SAVE'}, default='ASK', items=[
@@ -386,6 +449,7 @@ def _draw_reference_launch(self,context):
         draw_launch(self.layout,context.scene)
 
 def unregister():
+    _LAST_EXPORT.clear()
     from ..ui.boards import CLASSES as PANELS,draw_preview_header
     from ..capture.operators import SB_OT_capture,unregister_properties
     from ..playback import workspace as playback_workspace

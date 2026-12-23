@@ -63,7 +63,8 @@ class SB_PT_boards(bpy.types.Panel):
         capture=layout.box(); capture.label(text='Optional Camera Capture')
         capture.prop(scene,'sb_source_scene'); capture.prop(scene,'sb_source_camera'); capture.operator('storyboard.capture')
         layout.operator('storyboard.preview',icon='PLAY')
-        layout.operator('storyboard.export_scene',icon='EXPORT')
+        from ..host.board_operators import draw_export_copy
+        draw_export_copy(layout, context)
         if document(context.scene).source_path:
             layout.operator('storyboard.write_source_board', icon='FILE_TICK')
         for warning in project.warnings[:3]:

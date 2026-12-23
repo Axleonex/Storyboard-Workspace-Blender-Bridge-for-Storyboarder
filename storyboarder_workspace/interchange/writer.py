@@ -1,21 +1,67 @@
 from pathlib import Path
 import json
 import os
+import re
 import shutil
 import tempfile
 from ..media.revisions import verify_png
 from .compatibility import loss_report
 
-def export_project(project, destination, rendered, acknowledge=False, audio_files=None):
+
+AUDIO_EXTENSIONS = {'.wav', '.mp3', '.ogg', '.flac', '.mp4'}
+
+
+def copy_destination(project, directory):
+    """The picker accepts an existing parent or an explicit new folder."""
+    if not directory:
+        raise ValueError('Choose a folder for the Storyboarder copy')
+    parent = Path(directory).expanduser().resolve()
+    if not parent.exists():
+        return parent
+    if not parent.is_dir():
+        raise ValueError('Choose a folder, not a file')
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', project.title or '')[:72].strip(' .')
+    stem = (name or 'Storyboard') + '-Export'
+    dest = parent / stem
+    number = 2
+    while os.path.lexists(dest):
+        dest = parent / f'{stem}-{number}'
+        number += 1
+    return dest
+
+
+def validate_export(project, destination, acknowledge, audio_files):
+    """Check the same inputs before rendering and before committing a copy."""
     project.validate()
+    if not project.boards:
+        raise ValueError('Add a board before exporting')
     losses = loss_report(project)
     if losses and not acknowledge:
-        raise ValueError("Flattening/unsupported data requires acknowledgement: " + "; ".join(losses))
-    dest = Path(destination).resolve()
-    if dest.exists():
-        raise ValueError("Choose a new destination folder; existing data is never overwritten")
-    if project.source_path and dest == Path(project.source_path).resolve().parent:
-        raise ValueError("Cannot replace source project")
+        raise ValueError('Check "Flatten artwork and omit unsupported source data" in Export Options')
+    dest = Path(destination)
+    if os.path.lexists(dest):
+        raise ValueError('Export folder already exists. Choose its parent and export again')
+    if project.source_path and dest.resolve() == Path(project.source_path).resolve().parent:
+        raise ValueError('Cannot replace source project')
+    for board in project.boards:
+        if not (board.audio_path or board.audio_sound):
+            continue
+        sound = (audio_files or {}).get(board.id)
+        if not sound or not Path(sound).is_file() or not Path(sound).stat().st_size:
+            raise ValueError(f'{board.name}: missing or empty audio. Relink it before exporting')
+        suffix = Path(sound).suffix.lower()
+        if suffix not in AUDIO_EXTENSIONS:
+            formats = ', '.join(sorted(AUDIO_EXTENSIONS))
+            raise ValueError(f'{board.name}: unsupported audio format ({suffix or "no extension"}). Use {formats}')
+        with Path(sound).open('rb') as stream:
+            stream.read(1)
+    return losses
+
+
+def export_project(project, destination, rendered, acknowledge=False, audio_files=None):
+    dest = Path(destination).absolute()
+    losses = validate_export(project, dest, acknowledge, audio_files)
+    filename = dest.name + '.storyboarder'
     # Validate every render before creating output.
     for b in project.boards:
         verify_png(rendered[b.id])
@@ -49,25 +95,21 @@ def export_project(project, destination, rendered, acknowledge=False, audio_file
                   "duration":b.duration_ms,"time":elapsed,"notes":b.notes,"dialogue":b.dialogue,
                   "layers":{"reference":{"url":reference_name,"opacity":1}}}
             if b.audio_path or b.audio_sound:
-                sound = (audio_files or {}).get(b.id)
-                if not sound or not Path(sound).is_file():
-                    raise ValueError("Audio cannot be exported without a verified available file")
-                suffix=Path(sound).suffix.lower()
-                if suffix not in {".wav",".mp3",".ogg",".flac"}:
-                    raise ValueError("Unsupported audio format")
+                sound = Path(audio_files[b.id])
+                suffix = sound.suffix.lower()
                 audio_name=f"board-{i+1}-{export_uid}{suffix}"
                 shutil.copyfile(sound,images/audio_name)
                 item["audio"]={"filename":audio_name,"duration":b.audio_duration_ms}
             out["boards"].append(item)
             manifest["boards"].append({"id":b.id,"name":b.name,"image":"sequence/"+sequence_name,"storyboarder_image":"images/"+name,"duration_ms":b.duration_ms})
             elapsed += b.duration_ms
-        (stage/"storyboard.storyboarder").write_text(json.dumps(out,indent=2,ensure_ascii=False),encoding="utf-8")
+        (stage/filename).write_text(json.dumps(out,indent=2,ensure_ascii=False),encoding="utf-8")
         (stage/"manifest.json").write_text(json.dumps(manifest,indent=2,ensure_ascii=False),encoding="utf-8")
         # New directory publication only; do not merge with a preexisting destination.
-        if dest.exists():
+        if os.path.lexists(dest):
             raise ValueError("Destination appeared during export")
         os.rename(stage,dest)
-        return str(dest/"storyboard.storyboarder")
+        return str(dest/filename)
     finally:
         if stage.exists():
             shutil.rmtree(stage)

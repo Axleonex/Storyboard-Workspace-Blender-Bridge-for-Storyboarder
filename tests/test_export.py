@@ -7,7 +7,7 @@ from storyboarder_workspace.interchange.reader import read_project
 from storyboarder_workspace.interchange.writer import export_project
 class ExportTests(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name);self.path=create_demo(self.root/"source")
+        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name).resolve();self.path=create_demo(self.root/"source")
         self.p=read_project(self.path);self.renders={b.id:b.layers[0].path for b in self.p.boards}
         self.audio={self.p.boards[0].id:self.p.boards[0].audio_path}
     def tearDown(self):self.temp.cleanup()
@@ -36,3 +36,60 @@ class ExportTests(unittest.TestCase):
         with self.assertRaises(ValueError):export_project(self.p,self.root/"out",self.renders)
         self.assertFalse((self.root/"out").exists())
 
+
+    def test_copy_into_existing_parent_preserves_other_files_and_previous_export(self):
+        from storyboarder_workspace.interchange.writer import copy_destination
+        marker = self.root/'existing.txt'
+        marker.write_text('saved')
+        self.p.title = 'Boots'
+        first = copy_destination(self.p, self.root)
+        self.assertEqual(first, self.root/'Boots-Export')
+        result = Path(export_project(self.p, first, self.renders, audio_files=self.audio))
+        self.assertEqual(result, first/'Boots-Export.storyboarder')
+        data = result.read_bytes()
+        second = copy_destination(self.p, self.root)
+        self.assertEqual(second, self.root/'Boots-Export-2')
+        self.p.active.notes = 'New text'
+        newer = Path(export_project(self.p, second, self.renders, audio_files=self.audio))
+        self.assertEqual(read_project(newer).active.notes, 'New text')
+        self.assertEqual(result.read_bytes(), data)
+        self.assertEqual(marker.read_text(), 'saved')
+
+    def test_folder_name_and_races(self):
+        from storyboarder_workspace.interchange.writer import copy_destination
+        self.p.title = '../../My:project?'
+        dest = copy_destination(self.p, self.root)
+        self.assertEqual(dest.parent, self.root)
+        self.assertNotIn(':', dest.name)
+        self.assertNotIn('?', dest.name)
+        dest.mkdir()
+        with self.assertRaisesRegex(ValueError, 'already exists'):
+            export_project(self.p, dest, self.renders, audio_files=self.audio)
+        self.assertEqual(list(dest.iterdir()), [])
+        with self.assertRaisesRegex(ValueError, 'folder'):
+            copy_destination(self.p, self.path)
+        with self.assertRaisesRegex(ValueError, 'folder'):
+            copy_destination(self.p, '')
+        self.assertEqual(copy_destination(self.p, self.root/'new'), self.root/'new')
+
+    def test_mp4_passthrough(self):
+        # A byte-preservation fixture. The exporter should not transcode media.
+        sound = self.root/'attached.MP4'
+        sound.write_bytes(b'opaque media payload')
+        self.p.active.audio_path = str(sound)
+        out = export_project(self.p, self.root/'new', self.renders, audio_files={self.p.active_id: sound})
+        reopened = read_project(out)
+        audio = Path(reopened.active.audio_path)
+        self.assertEqual(audio.suffix, '.mp4')
+        self.assertEqual(audio.read_bytes(), sound.read_bytes())
+        self.assertEqual(reopened.active.audio_duration_ms, self.p.active.audio_duration_ms)
+
+    def test_invalid_audio_precedes_render_access(self):
+        for name, content, message in [('missing.wav', None, 'missing'), ('empty.mp4', b'', 'empty'),
+                                       ('bad.xyz', b'invalid', 'unsupported audio format')]:
+            audio = self.root/name
+            if content is not None:
+                audio.write_bytes(content)
+            with self.assertRaisesRegex(ValueError, message):
+                export_project(self.p, self.root/'out', {}, audio_files={self.p.active_id: audio})
+            self.assertFalse((self.root/'out').exists())

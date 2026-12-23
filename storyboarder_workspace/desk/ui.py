@@ -342,7 +342,8 @@ class SB_PT_desk_exchange(DeskPanel, bpy.types.Panel):
         layout.prop(context.scene, 'sb_source_scene')
         layout.prop(context.scene, 'sb_source_camera')
         layout.operator('storyboard.capture', text='Capture camera', icon='RENDER_STILL')
-        layout.operator('storyboard.export_scene', text='Export Storyboarder copy', icon='EXPORT')
+        from ..host.board_operators import draw_export_copy
+        draw_export_copy(layout, context)
         if document(context.scene).source_path:
             layout.operator('storyboard.write_source_board', icon='FILE_TICK')
 
