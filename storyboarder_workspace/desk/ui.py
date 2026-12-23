@@ -55,8 +55,10 @@ class SB_PT_desk(DeskPanel, bpy.types.Panel):
             return
         if not scene.get('sb_document'):
             if getattr(scene, 'sb_desk_source', None):
-                layout.label(text='Scene reference / tracing', icon='SCENE_DATA')
-                layout.operator('storyboard.desk_return', text='Return to storyboard', icon='BACK')
+                layout.label(text='Tracing in 3D scene', icon='SCENE_DATA')
+                row = layout.row()
+                row.scale_y = 1.3
+                row.operator('storyboard.desk_return', text='Back to Desk', icon='BACK')
                 layout.operator('storyboard.desk_trace', text='Trace selected reference', icon='GREASEPENCIL')
                 layout.prop(scene, 'sb_desk_reference_opacity')
                 layout.prop(scene, 'sb_desk_reference_scale')
@@ -254,6 +256,35 @@ class SB_PT_desk_details(DeskPanel, bpy.types.Panel):
             layout.label(text=str(exc), icon='ERROR')
 
 
+def _draw_trace_layers(layout, context):
+    """Show the board's actual Grease Pencil layer, shared with Drawing tools."""
+    scene = context.scene
+    ink = context.object
+    if playing(scene):
+        layout.label(text='Pause to switch layers.')
+        return
+    if (not ink or ink.get('sb_role') != 'ink' or ink.get('sb_project') != scene.get('sb_project')
+            or ink.get('sb_board') != scene.get('sb_indicator')):
+        layout.label(text='Select the board to draw.')
+        return
+    layers = ink.data.layers
+    if len(layers) < 2:
+        layout.label(text='Trace on this board in the Desk.')
+        return
+    # A single click for the standard pair. Keep renamed and additional layers
+    # accessible through the native picker, including on legacy Grease Pencil.
+    if (len(layers) == 2 and layers.get('Ink') and layers.get('Trace')
+            and _available('grease_pencil.layer_active') and bpy.ops.grease_pencil.layer_active.poll()):
+        row = layout.row(align=True)
+        row.operator_context = 'EXEC_DEFAULT'
+        for name in ('Ink', 'Trace'):
+            button = row.operator('grease_pencil.layer_active', text=name, depress=layers.active == layers[name])
+            button.layer = layers.find(name)
+        layout.label(text='Ink is your original layer.')
+    else:
+        layout.prop_search(layers, 'active', ink.data, 'layers', text='Layer')
+
+
 class SB_PT_desk_scene(DeskPanel, bpy.types.Panel):
     bl_label = 'Scene reference / tracing'
     bl_idname = 'SB_PT_desk_scene'
@@ -270,10 +301,11 @@ class SB_PT_desk_scene(DeskPanel, bpy.types.Panel):
         op = _button(layout, 'storyboard.desk_trace', text='Trace with Grease Pencil', icon='GREASEPENCIL')
         if op:
             op.in_scene = False
-        layout.label(text='Trace on this board in the Desk.')
+        _draw_trace_layers(layout, context)
         layout.separator()
         if hasattr(scene, 'sb_desk_target'):
-            layout.prop(scene, 'sb_desk_target', text='3D Scene')
+            layout.label(text='Separate 3D scene')
+            layout.prop(scene, 'sb_desk_target', text='')
             if not scene.sb_desk_target:
                 layout.label(text='Leave blank to create a scene.')
             layout.prop(scene, 'sb_desk_reference_opacity')
@@ -356,7 +388,7 @@ def draw_header(self, context):
         except Exception:
             layout.label(text='Storyboard needs repair', icon='ERROR')
     elif getattr(context.scene, 'sb_desk_source', None):
-        _button(layout, 'storyboard.desk_return', text='Return to storyboard', icon='BACK')
+        _button(layout, 'storyboard.desk_return', text='Back to Desk', icon='BACK')
     else:
         layout.operator('storyboard.new', text='New storyboard', icon='ADD')
 

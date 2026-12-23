@@ -1,5 +1,6 @@
 """Trace in the current Desk and opt into 3D tracing only when requested."""
 from pathlib import Path
+from types import SimpleNamespace
 import sys
 import bpy
 
@@ -8,6 +9,7 @@ sys.path.insert(0, str(root))
 from scripts.create_demo import create_demo
 import storyboarder_workspace as addon
 from storyboarder_workspace.host.workspace import document
+from storyboarder_workspace.desk.ui import _draw_trace_layers
 from storyboarder_workspace.drawing.adapter import add_test_stroke, drawing_strokes, PAINT_MODE
 
 out = Path(sys.argv[sys.argv.index('--') + 1]).resolve()
@@ -38,6 +40,47 @@ assert len(ink.data.layers) == 2 and len(drawing_strokes(ink)) == 0
 add_test_stroke(ink)
 assert bpy.ops.storyboard.desk_trace() == {'FINISHED'}
 assert len(ink.data.layers) == 2 and len(drawing_strokes(ink)) == 1
+# Record the native controls drawn for the active board, then execute their actual indices.
+class LayerPanel:
+    def __init__(self, context):
+        self.buttons = {}
+        self.picker = None
+        self.labels = []
+        _draw_trace_layers(self, context)
+
+    def row(self, **kwargs):
+        return self
+
+    def label(self, text):
+        self.labels.append(text)
+
+    def operator(self, name, text, depress):
+        assert name == 'grease_pencil.layer_active'
+        self.buttons[text] = SimpleNamespace(selected=depress)
+        return self.buttons[text]
+
+    def prop_search(self, layers, prop, data, collection, text):
+        assert prop == 'active' and collection == 'layers'
+        self.picker = data
+
+
+empty = LayerPanel(SimpleNamespace(scene=desk, object=None))
+assert not empty.buttons and empty.labels
+panel = LayerPanel(bpy.context)
+if bpy.app.version >= (4, 3, 0):
+    assert panel.buttons['Trace'].selected and not panel.buttons['Ink'].selected
+    for name in ('Ink', 'Ink', 'Trace', 'Ink'):
+        already_active = ink.data.layers.active == ink.data.layers[name]
+        result = bpy.ops.grease_pencil.layer_active(layer=panel.buttons[name].layer)
+        assert result == {'FINISHED'} or (already_active and result == {'CANCELLED'})
+        assert ink.data.layers.active == ink.data.layers[name]
+        assert LayerPanel(bpy.context).buttons[name].selected
+        assert bpy.context.scene == desk and desk.frame_current == frame
+    extra = ink.data.layers.new('Corrections', set_active=True)
+    assert LayerPanel(bpy.context).picker == ink.data
+    ink.data.layers.remove(extra)
+else:
+    assert panel.picker == ink.data
 ink.data.layers.active = original
 assert len(drawing_strokes(ink)) == 1
 assert bpy.ops.storyboard.select(board_id=last.id, seek_timeline=True) == {'FINISHED'}

@@ -45,7 +45,7 @@ Enable **Storyboard Workspace**. In the 3D Viewport, press **N** and open the **
 4. **Pause and resume.** Press **Play** in the Desk Timeline. **Notes** and **Dialogue** stay visible and follow each board, including unapplied edits. Pause to select the card at that frame and edit its details in the sidebar. Press **Play** again to continue.
 5. **Review the sequence.** Use **Move Back** or **Move Forward** to reorder shots. Click **Playback** again after editing to rebuild the preview.
 
-In the local 0.5.12 build, **Trace with Grease Pencil** keeps your boards and Timeline visible. Switch between **Ink** and **Trace** under **Drawing tools**. Use **Trace in 3D Scene** for an independent 3D reference.
+In the local 0.5.13 build, **Trace with Grease Pencil** keeps your boards and Timeline visible. Click **Ink** or **Trace** directly below the trace button, or use the layer picker under **Drawing tools**. Use **Trace in 3D Scene** for an independent 3D reference and **Back to Desk** to return.
 
 To plan a 3D shot, [use boards as references](docs/USER-MANUAL.md#place-board-images-and-trace-them), trace over them, or [show a timed overlay while animating](docs/USER-MANUAL.md#use-boards-while-animating). You can also [capture a staging camera](docs/USER-MANUAL.md#capture-a-camera-into-a-board) as the selected board’s reference image.
 
@@ -54,7 +54,7 @@ To plan a 3D shot, [use boards as references](docs/USER-MANUAL.md#place-board-im
 Save a `.blend` first to keep your Grease Pencil strokes editable. Storyboarder receives the drawings as images.
 
 - **Create a separate copy.** In the Desk, choose **Import / capture / export → Export Storyboarder copy**. Pick a new folder, then open `storyboard.storyboarder` from that folder in Storyboarder.
-- **Update one board (local 0.5.12 build).** Close the project in Storyboarder. In the Desk, choose **Import / capture / export → Save Board to Storyboarder**. This sends artwork and applies the current Notes and Dialogue, even with Auto-Apply off. For conflicts, choose the version to keep for each field. Other boards and their order are preserved.
+- **Update one board (local 0.5.13 build).** Close the project in Storyboarder. In the Desk, choose **Import / capture / export → Save Board to Storyboarder**. This sends artwork and applies the current Notes and Dialogue, even with Auto-Apply off. For conflicts, choose the version to keep for each field. Other boards and their order are preserved.
 - **Update the original project.** Close the project in Storyboarder, then choose **Saving → Save to Folder** in Blender. Reopen the project in Storyboarder to see the changes. Folder sync requires a local Windows drive with Recycle Bin support. **It also removes boards you deleted in Blender.**
 
 If you edit the project in Storyboarder later, save it and import it again in Blender. See the [exchange and recovery guide](docs/USER-MANUAL.md#save-and-exchange-projects) for single-board saves, autosave, and recovering deleted boards.
