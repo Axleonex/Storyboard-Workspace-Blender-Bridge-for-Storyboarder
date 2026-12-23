@@ -3,7 +3,7 @@ title: Use boards while animating
 description: Display timed boards in a separate animation scene as a camera background or viewport overlay.
 ---
 
-1. Open **Desk → Scene reference / tracing → Reference While Animating**.
+1. Open **Desk → Layers & 3D References → Reference While Animating**.
 2. Select the Blender scene where you animate. If your motion is in an FBX, import it into that scene first.
 3. Click **Set Camera Background** or **Set Viewport Overlay**.
 4. Scrub or play the animation scene’s Timeline to display the board at each cut.

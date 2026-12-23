@@ -18,7 +18,7 @@ The second board in *Mountain Mail* lasts **2 seconds at 24 fps**. After export,
 
 ## Install
 
-**Storyboard Workspace 0.5.14** adds named export folders, MP4 audio copying and an **Open Folder** shortcut. You can also switch between Ink and Trace on the current board. Save one board to Storyboarder with its artwork, Notes and Dialogue. If both apps changed the same text, choose which version to keep.
+**Storyboard Workspace 0.5.15 local preview** adds [Storyboard Transform](docs/USER-MANUAL.md#move-or-rotate-the-whole-storyboard). Rotate the editable boards and camera together, including drawings hidden by the Timeline. Use the supplied 0.5.15 ZIP or [build it locally](#build-from-source). The public downloads below are for 0.5.14.
 
 Choose the ZIP for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
 
@@ -45,7 +45,9 @@ Enable **Storyboard Workspace**. In the 3D Viewport, press **N** and open the **
 4. **Pause and resume.** Press **Play** in the Desk Timeline. **Notes** and **Dialogue** stay visible and follow each board, including unapplied edits. Pause to select the card at that frame and edit its details in the sidebar. Press **Play** again to continue.
 5. **Review the sequence.** Use **Move Back** or **Move Forward** to reorder shots. Click **Playback** again after editing to rebuild the preview.
 
-**Trace with Grease Pencil** keeps your boards and Timeline visible. Click **Ink** or **Trace** directly below the trace button, or use the layer picker under **Drawing tools**. Use **Trace in 3D Scene** for an independent 3D reference and **Back to Desk** to return.
+**Desk → Layers & 3D References → Draw on Trace Layer** keeps your boards and Timeline visible. Click **Ink** or **Trace** directly below the trace button, or use the layer picker under **Drawing tools**. Use **Trace in 3D Scene** for an independent 3D reference and **Back to Desk** to return.
+
+Use **Desk → Storyboard Transform → Stand Upright (90°)** to rotate the entire storyboard. Click **Inspect in 3D** to see the angle. If you already rotated your 3D copies, use **Match 3D Rotation** to copy their angle to the Desk.
 
 To plan a 3D shot, [use boards as references](docs/USER-MANUAL.md#place-board-images-and-trace-them), trace over them, or [show a timed overlay while animating](docs/USER-MANUAL.md#use-boards-while-animating). You can also [capture a staging camera](docs/USER-MANUAL.md#capture-a-camera-into-a-board) as the selected board’s reference image.
 

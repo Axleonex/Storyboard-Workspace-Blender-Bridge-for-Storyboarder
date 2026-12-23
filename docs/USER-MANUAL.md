@@ -1,6 +1,6 @@
 # Storyboard Workspace user manual
 
-For add-on version **0.5.14** in Blender and Bforartists.
+For add-on version **0.5.15** in Blender and Bforartists.
 
 - [Install and open the Desk](#install-and-open-the-desk)
 - [Select, time, and arrange boards](#select-time-and-arrange-boards)
@@ -188,9 +188,20 @@ Export combines native ink and raster artwork into board images. Keep the `.blen
 
 The backup folder is `.storyboard-workspace-backups` under the source project folder. Folder sync sends a copy of the previous manifest to the Windows Recycle Bin. It also recycles media used only by deleted boards. You can restore those media files to their original paths.
 
+## Move or rotate the whole storyboard
+
+Open **Desk → Storyboard Transform**. These controls move the editable boards, including hidden drawings, image layers and the Desk camera. New and duplicated boards follow the same transform. The change is saved in your `.blend`.
+
+- **Stand Upright (90°)** turns the stack to face front. **Face Right** turns it to the side. **Lay Flat** restores its original angle without moving it.
+- **Move and Rotate** exposes position and rotation fields. They also appear after you choose an angle. **Reset Transform** restores the original placement.
+- **Inspect in 3D** shows the result outside the camera. Choose **Return to Camera** to resume drawing. The camera moves with the boards, so your shot looks the same through it.
+- **Match 3D Rotation** copies the angle of your 3D board images once. If they face different ways, choose a specific **Board Image**. The copies keep their own positions and sizes. Moving them later leaves the Desk unchanged.
+
+Pause playback before repositioning the Desk. If you have already parented or animated individual boards or the camera, the add-on leaves that setup intact and reports which object needs attention.
+
 ## Place board images and trace them
 
-Open **Desk → Scene reference / tracing**. Choose **Trace with Grease Pencil** to draw over the current board. The filmstrip stays open and the playhead stays in place. Click **Ink** under the trace button to return to your original drawing. Click **Trace** to continue tracing. The highlighted layer receives your strokes. For extra or renamed layers, use the **Layer** picker in the same section. **Drawing tools → Layer** also selects the active layer.
+Open **Desk → Layers & 3D References**. Choose **Draw on Trace Layer** to draw over the current board. The filmstrip stays open and the playhead stays in place. Click **Ink** under the trace button to return to your original drawing. Click **Trace** to continue tracing. The highlighted layer receives your strokes. For extra or renamed layers, use the **Layer** picker in the same section. **Drawing tools → Layer** also selects the active layer.
 
 For a separate reference, choose a **3D Scene** or leave the field blank to create one. **Reference opacity** sets visibility. **Reference scale** sets size in 3D space.
 
@@ -198,14 +209,14 @@ For a separate reference, choose a **3D Scene** or leave the field blank to crea
 | --- | --- |
 | **Add Board Image** | Places a movable still image of the selected board in the scene. |
 | **Add All Board Images** | Places the boards side by side as separate still images. |
-| **Trace with Grease Pencil** | Creates or selects the current board's Trace layer in the Desk. |
+| **Draw on Trace Layer** | Creates or selects the current board's Trace layer in the Desk. |
 | **Trace in 3D Scene** | Switches to the destination scene and creates an independent tracing object. |
 
 In the destination scene, move, rotate, or resize the images as Blender image empties. Select an image and click **Trace selected reference** in the Desk sidebar to trace it. Use **Back to Desk** in the header or Desk sidebar to go back to your boards. The 3D trace stays in the destination scene.
 
 ## Use boards while animating
 
-1. Open **Desk → Scene reference / tracing → Reference While Animating**.
+1. Open **Desk → Layers & 3D References → Reference While Animating**.
 2. Select the Blender scene where you animate. If your motion is in an FBX, import it into that scene first.
 3. Click **Set Camera Background** or **Set Viewport Overlay**.
 4. Scrub or play the animation scene’s Timeline to display the board at each cut.
