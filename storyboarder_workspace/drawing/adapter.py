@@ -38,6 +38,8 @@ def new_drawing(scene, project, board):
     material.grease_pencil.color = (0.025, 0.025, 0.025, 1)
     data.materials.append(material)
     obj.location.z = .05
+    from ..desk.transform import attach_new
+    attach_new(scene, obj)
     board.object_name = obj.name
     return obj
 

@@ -4,7 +4,8 @@ from ..drawing.adapter import PAINT_MODE, brush_kind
 from ..host.workspace import document
 from ..persistence.save import label
 from .playhead import active as timeline_board, playing
-from .workspace import is_desk
+from .workspace import is_desk, canvas_area
+from . import transform
 
 
 def _available(name):
@@ -55,15 +56,16 @@ class SB_PT_desk(DeskPanel, bpy.types.Panel):
             return
         if not scene.get('sb_document'):
             if getattr(scene, 'sb_desk_source', None):
-                layout.label(text='Tracing in 3D scene', icon='SCENE_DATA')
+                layout.label(text='3D Scene References', icon='SCENE_DATA')
                 row = layout.row()
                 row.scale_y = 1.3
                 row.operator('storyboard.desk_return', text='Back to Desk', icon='BACK')
                 layout.operator('storyboard.desk_trace', text='Trace selected reference', icon='GREASEPENCIL')
                 layout.prop(scene, 'sb_desk_reference_opacity')
                 layout.prop(scene, 'sb_desk_reference_scale')
-                layout.label(text='Orbit freely around reference cards.')
-                layout.label(text='Tracing ink stays separate from boards.')
+                layout.label(text='These images are copies.')
+                layout.label(text='Rotate originals under')
+                layout.label(text='Storyboard Transform.')
                 return
             layout.label(text='Make your next sequence here.')
             layout.operator('storyboard.new', text='New storyboard', icon='ADD')
@@ -269,7 +271,7 @@ def _draw_trace_layers(layout, context):
         return
     layers = ink.data.layers
     if len(layers) < 2:
-        layout.label(text='Trace on this board in the Desk.')
+        layout.label(text='Ink stays on this board.')
         return
     # A single click for the standard pair. Keep renamed and additional layers
     # accessible through the native picker, including on legacy Grease Pencil.
@@ -285,8 +287,55 @@ def _draw_trace_layers(layout, context):
         layout.prop_search(layers, 'active', ink.data, 'layers', text='Layer')
 
 
+class SB_PT_desk_transform(DeskPanel, bpy.types.Panel):
+    bl_label = 'Storyboard Transform'
+    bl_idname = 'SB_PT_desk_transform'
+    bl_parent_id = 'SB_PT_desk'
+    bl_options = {'DEFAULT_CLOSED'}
+
+    @classmethod
+    def poll(cls, context):
+        return is_desk(context) and bool(context.scene.get('sb_document'))
+
+    def draw(self, context):
+        layout = self.layout
+        scene = context.scene
+        try:
+            root = transform.root_for(scene)
+        except ValueError as exc:
+            layout.label(text=str(exc), icon='ERROR')
+            return
+        layout.label(text='All boards and Desk camera')
+        if playing(scene) or (context.screen and context.screen.is_animation_playing):
+            layout.label(text='Pause to edit the transform.')
+            layout = layout.column()
+            layout.enabled = False
+        def action(row, key, title):
+            row.operator('storyboard.transform_desk', text=title).action = key
+
+        action(layout, 'FRONT', 'Stand Upright (90°)')
+        row = layout.row(align=True)
+        action(row, 'SIDE', 'Face Right')
+        action(row, 'FLAT', 'Lay Flat')
+        if root:
+            fields = layout.column(align=True)
+            fields.prop(root, 'location', text='Position')
+            fields.prop(root, 'rotation_euler', text='Rotation')
+            action(layout, 'RESET', 'Reset Transform')
+        else:
+            action(layout, 'ENABLE', 'Move and Rotate')
+        area = canvas_area(context)
+        in_camera = area and area.spaces.active.region_3d.view_perspective == 'CAMERA'
+        action(layout, 'VIEW', 'Inspect in 3D' if in_camera else 'Return to Camera')
+        box = layout.box()
+        box.label(text='From a 3D copy')
+        box.label(text='Board Image (optional)')
+        box.prop(scene, 'sb_transform_reference', text='')
+        action(box, 'MATCH', 'Match 3D Rotation')
+
+
 class SB_PT_desk_scene(DeskPanel, bpy.types.Panel):
-    bl_label = 'Scene reference / tracing'
+    bl_label = 'Layers & 3D References'
     bl_idname = 'SB_PT_desk_scene'
     bl_parent_id = 'SB_PT_desk'
     bl_options = {'DEFAULT_CLOSED'}
@@ -298,16 +347,18 @@ class SB_PT_desk_scene(DeskPanel, bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         scene = context.scene
-        op = _button(layout, 'storyboard.desk_trace', text='Trace with Grease Pencil', icon='GREASEPENCIL')
+        layout.label(text='Current board in the Desk')
+        op = _button(layout, 'storyboard.desk_trace', text='Draw on Trace Layer', icon='GREASEPENCIL')
         if op:
             op.in_scene = False
         _draw_trace_layers(layout, context)
         layout.separator()
         if hasattr(scene, 'sb_desk_target'):
-            layout.label(text='Separate 3D scene')
+            layout.label(text='3D Scene References')
+            layout.label(text='Copies move independently.')
             layout.prop(scene, 'sb_desk_target', text='')
             if not scene.sb_desk_target:
-                layout.label(text='Leave blank to create a scene.')
+                layout.label(text='Blank creates a scene.')
             layout.prop(scene, 'sb_desk_reference_opacity')
             layout.prop(scene, 'sb_desk_reference_scale')
         op = _button(layout, 'storyboard.desk_send', text='Add Board Image', icon='SCENE_DATA')
@@ -394,17 +445,20 @@ def draw_header(self, context):
         layout.operator('storyboard.new', text='New storyboard', icon='ADD')
 
 
-CLASSES = (SB_PT_desk, SB_PT_desk_details, SB_PT_desk_drawing, SB_PT_desk_scene,
+CLASSES = (SB_PT_desk, SB_PT_desk_details, SB_PT_desk_drawing,
+           transform.SB_OT_transform, SB_PT_desk_transform, SB_PT_desk_scene,
            SB_PT_desk_exchange, SB_PT_desk_settings, SB_PT_desk_saving)
 
 
 def register():
     for cls in CLASSES:
         bpy.utils.register_class(cls)
+    bpy.types.VIEW3D_MT_view.append(transform.draw_menu)
     bpy.types.VIEW3D_HT_header.append(draw_header)
 
 
 def unregister():
+    bpy.types.VIEW3D_MT_view.remove(transform.draw_menu)
     bpy.types.VIEW3D_HT_header.remove(draw_header)
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)

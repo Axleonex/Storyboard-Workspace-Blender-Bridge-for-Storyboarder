@@ -359,8 +359,8 @@ class SB_OT_desk_send(bpy.types.Operator):
     @classmethod
     def description(cls, _context, properties):
         if properties.all_boards:
-            return 'Place every storyboard board side by side as movable still images in the 3D scene'
-        return 'Place the selected storyboard board as a movable still image in the 3D scene'
+            return 'Place separate still copies side by side in the 3D scene. Moving them leaves the Desk unchanged'
+        return 'Add a separate still copy to the 3D scene. Moving it leaves the Desk unchanged'
 
     @classmethod
     def poll(cls, context):
@@ -471,7 +471,15 @@ class SB_OT_desk_return(bpy.types.Operator):
 
 
 CLASSES = (SB_OT_desk_send, SB_OT_desk_trace, SB_OT_desk_return)
+def _image_poll(scene, obj):
+    from .transform import is_reference
+    return is_reference(scene, obj)
+
+
 PROPERTIES = {
+    'sb_transform_reference': lambda: PointerProperty(
+        name='Board Image', type=bpy.types.Object, poll=_image_poll,
+        description='Pick a 3D copy to match when the board images face different ways'),
     'sb_desk_target': lambda: PointerProperty(
         name='3D Scene', type=bpy.types.Scene, poll=_target_poll,
         description='Choose where to place the board images or tracing. Leave blank to create a scene'),

@@ -70,6 +70,8 @@ def make_plane(scene, project, board, layer, index):
     obj['sb_project'] = project.id; obj['sb_board'] = board.id; obj['sb_role'] = 'raster'
     obj['sb_image'] = layer.image
     obj.hide_select = True
+    from ..desk.transform import attach_new
+    attach_new(scene, obj)
     material = bpy.data.materials.new('Storyboard Raster')
     material.use_nodes = True
     nodes = material.node_tree.nodes; nodes.clear()
@@ -107,6 +109,7 @@ def create_scene(context, project):
     camera.type = 'ORTHO'; camera.ortho_scale = 8
     obj = bpy.data.objects.new('Storyboard Canvas', camera)
     obj.location = (0, 0, 10)
+    obj['sb_canvas_owner'] = project.id
     scene.collection.objects.link(obj); scene.camera = obj
     from ..playback.timing import rate
     playback_fps = float(rate(project.fps))
