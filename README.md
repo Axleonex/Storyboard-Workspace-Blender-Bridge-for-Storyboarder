@@ -18,7 +18,7 @@ The second board in *Mountain Mail* lasts **2 seconds at 24 fps**. After export,
 
 ## Install
 
-**Storyboard Workspace 0.5.16 local preview** moves [Storyboard Transform](docs/USER-MANUAL.md#move-or-rotate-the-whole-storyboard) to the 3D Viewport’s **Storyboard** tab. Rotate the editable boards and camera together, including drawings hidden by the Timeline. Use the supplied 0.5.16 ZIP or [build it locally](#build-from-source). The public downloads below are for 0.5.14.
+**Storyboard Workspace 0.5.17 local preview** adds [Timeline Cards](docs/USER-MANUAL.md#timeline-and-cards) to the 3D Viewport’s **Storyboard** tab alongside [Storyboard Transform](docs/USER-MANUAL.md#move-or-rotate-the-whole-storyboard). Show cards on the Desk, the standard Timeline, both or neither. Use the supplied 0.5.17 ZIP or [build it locally](#build-from-source). The public downloads below are for 0.5.14.
 
 Choose the ZIP for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
 
