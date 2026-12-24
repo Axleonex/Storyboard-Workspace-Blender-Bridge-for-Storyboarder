@@ -53,7 +53,7 @@ def _timeline_snapshot(payload, project_id, fps):
     return snapshot, tuple(ranges(project, fps))
 
 
-def timeline_snapshot(scene):
+def timeline_snapshot(scene, target=None):
     import bpy
 
     from ..host.workspace import DOC_KEY, selected_board_id
@@ -62,8 +62,13 @@ def timeline_snapshot(scene):
     if text is None:
         raise ValueError('Storyboard document is missing')
     # Exact document contents also cover undo, reload and edits that keep the revision.
+    target = target or scene
     snapshot, marks = _timeline_snapshot(text.as_string(), scene.get('sb_project'),
-                                         scene.render.fps / scene.render.fps_base)
+                                         target.render.fps / target.render.fps_base)
+    if target != scene and getattr(target, 'sb_ref_source', None) == scene:
+        offset = target.sb_ref_start - 1
+        if offset:
+            marks = tuple((key, start + offset, end + offset) for key, start, end in marks)
     selected = selected_board_id(scene, snapshot.active_id, snapshot.boards)
     if selected != snapshot.active_id:
         snapshot = snapshot._replace(active_id=selected)
@@ -113,13 +118,20 @@ def layout(width, height, count, offset=0, scale=1, aspect=16/9):
     return result
 
 
-def timeline_layout(width, height, marks, first, last, frame, scale=1, aspect=16/9):
+def timeline_layout(width, height, marks, first, last, frame, scale=1, aspect=16/9, *, standard=False):
     """Place each visible card on its actual half-open Timeline frame interval."""
-    bottom = min(height, 38*scale)
-    card_height = max(0, height-bottom-25*scale)
-    geometry = {'cards': [], 'bottom': bottom, 'playhead_x': None,
+    # Keep the native ruler and scrub area clear. On a standard Timeline only
+    # use a bounded lane below the ruler so keyframes remain visible below it.
+    top = 25 * scale
+    if standard:
+        bottom = min(height, max(12 * scale, height - top - 80 * scale))
+    else:
+        bottom = min(height, 38 * scale)
+    card_height = max(0, height - bottom - top)
+    compact = standard and card_height < 46 * scale
+    geometry = {'cards': [], 'bottom': bottom, 'playhead_x': None, 'compact': compact,
                 'active_id': board_at_frame(marks, frame)}
-    if width <= 0 or last <= first or card_height < 16*scale:
+    if width <= 0 or last <= first or card_height < (10 if standard else 16)*scale:
         return geometry
     pixels_per_frame = width / (last-first)
     if first <= frame < last:
@@ -131,8 +143,9 @@ def timeline_layout(width, height, marks, first, last, frame, scale=1, aspect=16
         right = (min(end, last)-first)*pixels_per_frame
         card_width = right-left
         padding = min(4*scale, card_width/4)
-        image = fit_image(left+padding, bottom+21*scale,
-                          card_width-2*padding, max(0, card_height-25*scale), aspect)
+        caption = (2 if compact else 21) * scale
+        image = fit_image(left+padding, bottom+caption,
+                          card_width-2*padding, max(0, card_height-caption-4*scale), aspect)
         geometry['cards'].append({'index': index, 'rect': (left,bottom,card_width,card_height),
                                   'image': image})
     return geometry
@@ -156,6 +169,32 @@ def is_strip_area(context):
     candidates = [a for a in context.screen.areas
                   if a.type == 'DOPESHEET_EDITOR' and a.spaces.active.mode == 'TIMELINE']
     return bool(candidates and area == min(candidates, key=lambda a: (a.y, -a.width)))
+
+
+def timeline_property(context):
+    # The standard overlay never takes over a Dope Sheet, Action Editor or NLA.
+    area = context.area
+    if (not context.workspace or not context.screen or not area or area.type != 'DOPESHEET_EDITOR'
+            or area.spaces.active.mode != 'TIMELINE'):
+        return None
+    if context.workspace.get('sb_desk'):
+        return 'sb_show_desk_cards' if is_strip_area(context) else None
+    return 'sb_show_standard_cards'
+
+
+def timeline_source(context, *, include_hidden=False):
+    prop = timeline_property(context)
+    if prop:
+        from .transform import source_for
+        source = source_for(context.scene)
+        if source and (include_hidden or getattr(source, prop, False)):
+            return source
+    return None
+
+
+def desk_controls(context):
+    return bool(is_strip_area(context) and context.scene.get('sb_document')
+                and context.scene.sb_show_desk_cards)
 
 
 def cache(scene):
@@ -308,14 +347,15 @@ def _geometry(context, project, marks=None):
     scale = context.preferences.system.ui_scale
     region = _window_region(context)
     scene = context.scene
-    if scene.sb_desk_strip_mode == 'TIMELINE':
+    standard = bool(getattr(context, 'workspace', None) and not context.workspace.get('sb_desk'))
+    if standard or not scene.get('sb_document') or scene.sb_desk_strip_mode == 'TIMELINE':
         first = region.view2d.region_to_view(0, 0)[0]
         last = region.view2d.region_to_view(region.width, 0)[0]
         cuts = _marks(scene, project) if marks is None else marks
         geometry = timeline_layout(region.width, region.height, cuts, first, last,
-                                   scene.frame_current, scale, project.aspect)
+                                   scene.frame_current, scale, project.aspect, standard=standard)
         # The ruler keeps moving in manual mode, but the outlined card stays selected.
-        if scene.sb_desk_disable_timeline_display and not playing(scene):
+        if scene.get('sb_document') and scene.sb_desk_disable_timeline_display and not playing(scene):
             geometry['active_id'] = project.active_id
         return geometry
 
@@ -351,14 +391,15 @@ def select_index(context, index):
 def draw():
     import bpy
     context = bpy.context
-    if not is_strip_area(context) or not context.scene.get('sb_document'):
+    source = timeline_source(context)
+    if not source:
         return
     import blf
     import gpu
     from gpu_extras.batch import batch_for_shader
     old_blend = gpu.state.blend_get()
     try:
-        project, marks = timeline_snapshot(context.scene)
+        project, marks = timeline_snapshot(source, context.scene)
         geometry = _geometry(context, project, marks)
         flat = gpu.shader.from_builtin('UNIFORM_COLOR')
         # Image datablock textures sample in scene-linear space; this UI draw
@@ -377,13 +418,13 @@ def draw():
             while text and blf.dimensions(0, text)[0] > width:
                 text = text[:-1]
             blf.position(0, x, y, 0); blf.draw(0, text)
-        timeline = context.scene.sb_desk_strip_mode == 'TIMELINE'
+        timeline = 'playhead_x' in geometry
         bottom = geometry.get('bottom', 0)
         strip_height = context.region.height-bottom-(25*scale if timeline else 0)
-        if strip_height <= 0:
+        if strip_height <= 0 or (timeline and not geometry['cards']):
             return
         rect(0, bottom, context.region.width, strip_height, colors['ground'])
-        data = cache(context.scene)
+        data = cache(source)
         cached = {r['id']: r for r in data['boards']} if data and data.get('project') == project.id else {}
         visible = geometry['cards']
         if not timeline:
@@ -425,7 +466,10 @@ def draw():
                 batch_for_shader(image_shader,'TRI_FAN', {
                     'pos': [(ix,iy),(ix+iw,iy),(ix+iw,iy+ih),(ix,iy+ih)],
                     'texCoord': [(0,0),(1,0),(1,1),(0,1)]}).draw(image_shader)
-            if w > 20*scale:
+            if geometry.get('compact'):
+                if not image and w > 20*scale and h > 14*scale:
+                    label(str(card['index']+1), x+5*scale, y+3*scale, w-8*scale, active)
+            elif w > 20*scale:
                 label(f'{card["index"]+1}. {board.name}  {board.duration_ms/1000:g}s',
                       x+6*scale,y+7*scale,w-12*scale,active)
         playhead_x = geometry.get('playhead_x')
@@ -438,10 +482,23 @@ def draw():
         gpu.state.blend_set(old_blend)
 
 
+def draw_visibility(self, context):
+    source = timeline_source(context, include_hidden=True)
+    if source:
+        prop = timeline_property(context)
+        self.layout.prop(source, prop, text='Boards')
+        if getattr(source, prop) and context.area.height < 80 * context.preferences.system.ui_scale:
+            self.layout.label(text='Drag Timeline edge up')
+
+
 def draw_header(self, context):
-    if not is_strip_area(context) or not context.scene.get('sb_document'):
+    if not timeline_source(context):
         return
     row = self.layout.row(align=True)
+    if not desk_controls(context):
+        row.operator('storyboard.desk_fit_timeline', text='Fit Boards')
+        row.operator('storyboard.desk_refresh', text='', icon='FILE_REFRESH')
+        return
     row.prop(context.scene, 'sb_desk_strip_mode', text='')
     if context.scene.sb_desk_strip_mode == 'TIMELINE':
         row.operator('storyboard.desk_fit_timeline', text='Fit Boards')
@@ -471,10 +528,31 @@ def _classes():
         bl_description = 'Build packed snapshots of every board; refresh after drawing or timing changes'
         @classmethod
         def poll(cls, context):
-            return bool(context.scene and context.scene.get('sb_document') and not REFRESHING)
+            from .transform import source_for
+            from .playhead import playing
+            source = source_for(context.scene)
+            if not source or source.library or REFRESHING or playing(source) or (
+                    context.screen and context.screen.is_animation_playing):
+                cls.poll_message_set('Choose a local storyboard and pause playback to refresh')
+                return False
+            if source != context.scene and context.mode != 'OBJECT':
+                cls.poll_message_set('Switch to Object Mode to refresh the linked storyboard')
+                return False
+            return True
+
         def execute(self, context):
+            from .transform import source_for
+            current = context.scene
+            source = source_for(current)
             try:
-                rows = refresh(context)
+                if source == current:
+                    rows = refresh(context)
+                else:
+                    try:
+                        context.window.scene = source
+                        rows = refresh(context)
+                    finally:
+                        context.window.scene = current
                 self.report({'INFO'}, f'{len(rows)} board thumbnails refreshed')
                 return {'FINISHED'}
             except Exception as exc:
@@ -484,8 +562,7 @@ def _classes():
         bl_idname = 'storyboard.desk_click'; bl_label = 'Select Storyboard Card'
         @classmethod
         def poll(cls, context):
-            return bool(is_strip_area(context) and context.scene.get('sb_document')
-                        and context.scene.sb_desk_strip_mode == 'CARDS')
+            return desk_controls(context) and context.scene.sb_desk_strip_mode == 'CARDS'
         def invoke(self, context, event):
             if context.region.type != 'WINDOW':
                 return {'PASS_THROUGH'}
@@ -504,8 +581,7 @@ def _classes():
         direction: IntProperty(default=1, min=-1, max=1)
         @classmethod
         def poll(cls, context):
-            return bool(is_strip_area(context) and context.scene.get('sb_document')
-                        and context.scene.sb_desk_strip_mode == 'CARDS')
+            return desk_controls(context) and context.scene.sb_desk_strip_mode == 'CARDS'
         def execute(self, context):
             from ..host.workspace import document
             geometry = _geometry(context, document(context.scene))
@@ -525,12 +601,11 @@ def _classes():
 
         @classmethod
         def poll(cls, context):
-            return bool(is_strip_area(context) and context.scene.get('sb_document'))
+            return bool(timeline_source(context))
 
         def execute(self, context):
-            from ..host.workspace import document
             region = _window_region(context)
-            marks = _marks(context.scene, document(context.scene))
+            _, marks = timeline_snapshot(timeline_source(context), context.scene)
             if not region or not marks or not region.width:
                 return {'CANCELLED'}
             first = region.view2d.region_to_view(0, 0)[0]
@@ -564,7 +639,7 @@ def _classes():
             from .playhead import playing
 
             scene = context.scene
-            return bool(scene and is_strip_area(context) and scene.get('sb_document')
+            return bool(scene and desk_controls(context)
                         and scene.sb_desk_strip_mode == 'TIMELINE' and not REFRESHING
                         and not playing(scene))
 
@@ -648,6 +723,14 @@ def register():
     import bpy
     if CLASSES:
         return
+    bpy.types.Scene.sb_show_desk_cards = bpy.props.BoolProperty(
+        name='Desk', default=True, options=set(),
+        description='Show the board strip in the Storyboarder Desk. Hide it to use the native Timeline',
+        update=lambda _scene, _context: tag_redraw())
+    bpy.types.Scene.sb_show_standard_cards = bpy.props.BoolProperty(
+        name='Standard', default=False, options=set(),
+        description='Show timed board thumbnails in standard Timelines for this storyboard and its linked scenes',
+        update=lambda _scene, _context: tag_redraw())
     bpy.types.Scene.sb_desk_strip_mode = bpy.props.EnumProperty(
         name='Storyboard Cards', default='TIMELINE',
         items=[('TIMELINE', 'Timeline', 'Show board cards at their actual frame ranges'),
@@ -662,6 +745,7 @@ def register():
         group = getattr(bpy.app.handlers,name)
         if fn not in group:
             group.append(fn)
+    bpy.types.DOPESHEET_HT_header.prepend(draw_visibility)
     bpy.types.DOPESHEET_HT_header.append(draw_header)
     if not bpy.app.background:
         DRAW_HANDLE = bpy.types.SpaceDopeSheetEditor.draw_handler_add(draw, (), 'WINDOW', 'POST_PIXEL')
@@ -694,6 +778,7 @@ def unregister():
         bpy.types.SpaceDopeSheetEditor.draw_handler_remove(DRAW_HANDLE, 'WINDOW')
         DRAW_HANDLE = None
     bpy.types.DOPESHEET_HT_header.remove(draw_header)
+    bpy.types.DOPESHEET_HT_header.remove(draw_visibility)
     for name,fn in [('depsgraph_update_post',art_changed),('load_post',loaded),
                     ('undo_post',undone),('redo_post',undone)]:
         group = getattr(bpy.app.handlers,name)
@@ -701,6 +786,8 @@ def unregister():
             group.remove(fn)
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)
+    del bpy.types.Scene.sb_show_desk_cards
+    del bpy.types.Scene.sb_show_standard_cards
     del bpy.types.Scene.sb_desk_strip_mode
     CLASSES = ()
     TEXTURES.clear(); DRAW_ERRORS.clear()

@@ -294,6 +294,28 @@ class StoryboardPanel:
         return bool(transform.source_for(context.scene))
 
 
+class SB_PT_timeline_cards(StoryboardPanel, bpy.types.Panel):
+    bl_label = 'Timeline Cards'
+    bl_idname = 'SB_PT_timeline_cards'
+
+    def draw(self, context):
+        source = transform.source_for(context.scene)
+        row = self.layout.row()
+        row.prop(source, 'sb_show_desk_cards')
+        row.prop(source, 'sb_show_standard_cards')
+        if source.sb_show_standard_cards and not context.workspace.get('sb_desk'):
+            timelines = [a for a in context.screen.areas if a.type == 'DOPESHEET_EDITOR'
+                         and a.spaces.active.mode == 'TIMELINE']
+            if not timelines:
+                self.layout.label(text='Open a Timeline editor', icon='INFO')
+            elif all(a.height < 80 * context.preferences.system.ui_scale for a in timelines):
+                self.layout.label(text='Drag Timeline edge up', icon='INFO')
+        if source.sb_show_standard_cards or source.sb_show_desk_cards:
+            from .filmstrip import CACHE
+            if not source.get(CACHE) or source.get('sb_desk_cache_stale'):
+                self.layout.operator('storyboard.desk_refresh', icon='FILE_REFRESH')
+
+
 class SB_PT_storyboard_transform(StoryboardPanel, bpy.types.Panel):
     bl_label = 'Storyboard Transform'
     bl_idname = 'SB_PT_storyboard_transform'

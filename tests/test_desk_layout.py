@@ -67,6 +67,25 @@ class DeskFilmstripLayoutTests(unittest.TestCase):
         context.workspace = None
         self.assertFalse(is_strip_area(context))
 
+    def test_standard_overlay_leaves_room_for_ruler_and_keyframes(self):
+        from storyboarder_workspace.desk.filmstrip import timeline_layout
+        marks = [('a', 1, 25), ('b', 25, 49)]
+        for height in (55, 75, 160, 280):
+            geo = timeline_layout(480, height, marks, 1, 49, 25, standard=True)
+            self.assertEqual(geo['active_id'], 'b')
+            self.assertEqual(geo['playhead_x'], 240)
+            self.assertEqual(len(geo['cards']), 2)
+            for card in geo['cards']:
+                x, y, w, h = card['rect']
+                ix, iy, iw, ih = card['image']
+                self.assertGreaterEqual(y, 12)
+                self.assertLessEqual(h, 80)
+                self.assertLessEqual(y+h, height-25)
+                self.assertGreater(ih, 0)
+                self.assertGreaterEqual(iy, y)
+                self.assertLessEqual(iy+ih, y+h)
+        self.assertFalse(timeline_layout(480, 30, marks, 1, 49, 25, standard=True)['cards'])
+
     def test_empty_and_unusable_regions(self):
         for width, height, count in ((0, 100, 3), (100, 0, 3), (800, 100, 0), (-1, 200, 20)):
             self.assertEqual(layout(width, height, count)['cards'], [])
