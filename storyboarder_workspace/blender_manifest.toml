@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "storyboarder_workspace"
-version = "0.5.15"
+version = "0.5.16"
 name = "Storyboard Workspace"
 tagline = "Storyboard desk with drawing, filmstrip and 3D tracing"
 maintainer = "Storyboarder Porter contributors"

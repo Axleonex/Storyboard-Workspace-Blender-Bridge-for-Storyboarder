@@ -73,12 +73,12 @@ class Record:
 
 def draw():
     layout = Record()
-    ui.SB_PT_desk_transform.draw(SimpleNamespace(layout=layout), context)
+    ui.SB_PT_storyboard_transform.draw(SimpleNamespace(layout=layout), context)
     assert layout.buttons['Match 3D Rotation'].action == 'MATCH'
     return layout
 
 
-assert 'Move and Rotate' in draw().buttons
+assert 'Move, Rotate and Scale' in draw().buttons
 apply('MATCH', 'Add Board Image')
 assert transform.root_for(scene) is None
 other = bpy.data.objects.new('Other', None)

@@ -60,12 +60,8 @@ class SB_PT_desk(DeskPanel, bpy.types.Panel):
                 row = layout.row()
                 row.scale_y = 1.3
                 row.operator('storyboard.desk_return', text='Back to Desk', icon='BACK')
-                layout.operator('storyboard.desk_trace', text='Trace selected reference', icon='GREASEPENCIL')
-                layout.prop(scene, 'sb_desk_reference_opacity')
-                layout.prop(scene, 'sb_desk_reference_scale')
-                layout.label(text='These images are copies.')
-                layout.label(text='Rotate originals under')
-                layout.label(text='Storyboard Transform.')
+                layout.label(text='Use the Storyboard tab')
+                layout.label(text='for transforms and tracing.')
                 return
             layout.label(text='Make your next sequence here.')
             layout.operator('storyboard.new', text='New storyboard', icon='ADD')
@@ -75,6 +71,7 @@ class SB_PT_desk(DeskPanel, bpy.types.Panel):
         try:
             project = document(scene)
             layout.label(text=project.title, icon='GREASEPENCIL')
+            layout.label(text='3D tools → Storyboard tab')
             layout.operator('storyboard.preview', text='Playback', icon='PLAY')
             _button(layout, 'storyboard.desk_refresh', text='Refresh thumbnails', icon='FILE_REFRESH')
         except Exception as exc:
@@ -287,29 +284,36 @@ def _draw_trace_layers(layout, context):
         layout.prop_search(layers, 'active', ink.data, 'layers', text='Layer')
 
 
-class SB_PT_desk_transform(DeskPanel, bpy.types.Panel):
-    bl_label = 'Storyboard Transform'
-    bl_idname = 'SB_PT_desk_transform'
-    bl_parent_id = 'SB_PT_desk'
-    bl_options = {'DEFAULT_CLOSED'}
+class StoryboardPanel:
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = 'Storyboard'
 
     @classmethod
     def poll(cls, context):
-        return is_desk(context) and bool(context.scene.get('sb_document'))
+        return bool(transform.source_for(context.scene))
+
+
+class SB_PT_storyboard_transform(StoryboardPanel, bpy.types.Panel):
+    bl_label = 'Storyboard Transform'
+    bl_idname = 'SB_PT_storyboard_transform'
 
     def draw(self, context):
         layout = self.layout
-        scene = context.scene
+        scene = transform.source_for(context.scene)
+        linked = scene != context.scene
         try:
             root = transform.root_for(scene)
         except ValueError as exc:
             layout.label(text=str(exc), icon='ERROR')
             return
-        layout.label(text='All boards and Desk camera')
-        if playing(scene) or (context.screen and context.screen.is_animation_playing):
-            layout.label(text='Pause to edit the transform.')
+        layout.label(text=scene.name, icon='SCENE_DATA')
+        layout.label(text='Original boards and camera')
+        if scene.library or playing(scene) or (context.screen and context.screen.is_animation_playing):
+            layout.label(text='Read-only storyboard' if scene.library else 'Pause to edit the transform.')
             layout = layout.column()
             layout.enabled = False
+
         def action(row, key, title):
             row.operator('storyboard.transform_desk', text=title).action = key
 
@@ -321,58 +325,87 @@ class SB_PT_desk_transform(DeskPanel, bpy.types.Panel):
             fields = layout.column(align=True)
             fields.prop(root, 'location', text='Position')
             fields.prop(root, 'rotation_euler', text='Rotation')
+            fields.prop(scene, 'sb_storyboard_scale')
             action(layout, 'RESET', 'Reset Transform')
         else:
-            action(layout, 'ENABLE', 'Move and Rotate')
-        area = canvas_area(context)
-        in_camera = area and area.spaces.active.region_3d.view_perspective == 'CAMERA'
-        action(layout, 'VIEW', 'Inspect in 3D' if in_camera else 'Return to Camera')
+            action(layout, 'ENABLE', 'Move, Rotate and Scale')
+        if linked:
+            action(layout, 'VIEW', 'Inspect in 3D')
+        else:
+            area = context.area if context.area and context.area.type == 'VIEW_3D' else canvas_area(context)
+            in_camera = area and area.spaces.active.region_3d.view_perspective == 'CAMERA'
+            action(layout, 'VIEW', 'Inspect in 3D' if in_camera else 'View Through Camera')
         box = layout.box()
-        box.label(text='From a 3D copy')
-        box.label(text='Board Image (optional)')
+        box.label(text='Copy angle from image')
         box.prop(scene, 'sb_transform_reference', text='')
         action(box, 'MATCH', 'Match 3D Rotation')
 
 
-class SB_PT_desk_scene(DeskPanel, bpy.types.Panel):
-    bl_label = 'Layers & 3D References'
-    bl_idname = 'SB_PT_desk_scene'
-    bl_parent_id = 'SB_PT_desk'
-    bl_options = {'DEFAULT_CLOSED'}
-
-    @classmethod
-    def poll(cls, context):
-        return is_desk(context) and bool(context.scene.get('sb_document'))
+class SB_PT_scene_references(StoryboardPanel, bpy.types.Panel):
+    bl_label = '3D Scene References'
+    bl_idname = 'SB_PT_scene_references'
 
     def draw(self, context):
         layout = self.layout
         scene = context.scene
-        layout.label(text='Current board in the Desk')
-        op = _button(layout, 'storyboard.desk_trace', text='Draw on Trace Layer', icon='GREASEPENCIL')
-        if op:
-            op.in_scene = False
-        _draw_trace_layers(layout, context)
-        layout.separator()
-        if hasattr(scene, 'sb_desk_target'):
-            layout.label(text='3D Scene References')
-            layout.label(text='Copies move independently.')
-            layout.prop(scene, 'sb_desk_target', text='')
+        source = transform.source_for(scene)
+        if source == scene:
+            layout.prop(scene, 'sb_desk_target', text='Scene')
             if not scene.sb_desk_target:
                 layout.label(text='Blank creates a scene.')
-            layout.prop(scene, 'sb_desk_reference_opacity')
-            layout.prop(scene, 'sb_desk_reference_scale')
-        op = _button(layout, 'storyboard.desk_send', text='Add Board Image', icon='SCENE_DATA')
-        if op:
-            op.all_boards = False
-        op = _button(layout, 'storyboard.desk_send', text='Add All Board Images', icon='DUPLICATE')
-        if op:
-            op.all_boards = True
-        op = _button(layout, 'storyboard.desk_trace', text='Trace in 3D Scene', icon='GREASEPENCIL')
-        if op:
-            op.in_scene = True
-        layout.separator()
-        from ..reference.ui import draw_launch
-        draw_launch(layout, scene)
+        else:
+            layout.label(text='Add copies here', icon='IMAGE_DATA')
+        for all_boards, text, icon in ((False, 'Add Board Image', 'IMAGE_DATA'),
+                                       (True, 'Add All Board Images', 'DUPLICATE')):
+            layout.operator('storyboard.desk_send', text=text, icon=icon).all_boards = all_boards
+        layout.prop(scene, 'sb_desk_reference_opacity', text='Opacity')
+        layout.prop(scene, 'sb_desk_reference_scale', text='Reference Scale')
+        if source != scene:
+            try:
+                cards = transform.group_for(context, source)
+                root = transform.root_for(source)
+            except ValueError as exc:
+                import textwrap
+                width = context.region.width if context.region else 220
+                for line in textwrap.wrap(str(exc), max(16, int(width/8) - 3)):
+                    layout.label(text=line)
+                return
+            follows = root and all(o.parent == root for o in cards)
+            layout.label(text=f'{len(cards)} images in this row' if len(cards) > 1 else 'One board image')
+            if follows:
+                layout.label(text='Follows storyboard', icon='LINKED')
+                layout.operator('storyboard.transform_desk', text='Unlink Board Images').action = 'UNLINK'
+            else:
+                layout.label(text='Independent copies')
+                layout.operator('storyboard.transform_desk', text='Match Storyboard Transform').action = 'LINK'
+
+
+
+class SB_PT_drawing_layers(StoryboardPanel, bpy.types.Panel):
+    bl_label = 'Drawing & Layers'
+    bl_idname = 'SB_PT_drawing_layers'
+    bl_options = {'DEFAULT_CLOSED'}
+
+    def draw(self, context):
+        layout = self.layout
+        scene = context.scene
+        if scene.get('sb_document'):
+            layout.label(text='Original board')
+            layout.operator('storyboard.desk_trace', text='Draw on Trace Layer',
+                            icon='GREASEPENCIL').in_scene = False
+            _draw_trace_layers(layout, context)
+            layout.separator()
+        else:
+            layout.label(text='Draw on a 3D copy')
+            if not scene.sb_desk_source:
+                layout.label(text='Add a board image first.')
+                return
+            if context.object and context.object.get('sb_role') == 'trace':
+                data = context.object.data
+                layout.prop_search(data.layers, 'active', data, 'layers', text='Layer')
+        layout.operator('storyboard.desk_trace', text='Trace in 3D Scene', icon='GREASEPENCIL').in_scene = True
+        if not scene.get('sb_document'):
+            layout.operator('storyboard.desk_return', text='Back to Desk', icon='BACK')
 
 
 class SB_PT_desk_exchange(DeskPanel, bpy.types.Panel):
@@ -446,7 +479,7 @@ def draw_header(self, context):
 
 
 CLASSES = (SB_PT_desk, SB_PT_desk_details, SB_PT_desk_drawing,
-           transform.SB_OT_transform, SB_PT_desk_transform, SB_PT_desk_scene,
+           transform.SB_OT_transform,
            SB_PT_desk_exchange, SB_PT_desk_settings, SB_PT_desk_saving)
 
 

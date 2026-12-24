@@ -8,6 +8,7 @@ from bpy.app.handlers import persistent
 from ..drawing.adapter import LEGACY_INK, PAINT_MODE, ink_data_blocks
 from bpy.props import BoolProperty, FloatProperty, PointerProperty, StringProperty
 from mathutils import Quaternion
+from . import transform
 
 from ..host.workspace import document, packed_image, show_board
 from ..capture.render import render_boards
@@ -22,7 +23,10 @@ def _source_poll(_self, scene):
 
 
 def _reference_settings(scene, _context):
+    source = transform.source_for(scene)
     for obj in scene.objects:
+        if source and obj.get('sb_project') != source.get('sb_project'):
+            continue
         if obj.get('sb_role') == 'reference' and obj.get('sb_desk_transfer'):
             obj.color[3] = scene.sb_desk_reference_opacity
             obj.empty_display_size = obj.get('sb_base_display_size', 8) * scene.sb_desk_reference_scale
@@ -51,7 +55,7 @@ def _exit_mode(context):
         bpy.ops.object.mode_set(mode='OBJECT')
 
 
-def send(context, all_boards=False, target=None):
+def send(context, all_boards=False, target=None, *, use_target_settings=False):
     """Create a new snapshot collection; never replace a source or target object."""
     source = context.scene
     project = document(source)
@@ -92,8 +96,9 @@ def send(context, all_boards=False, target=None):
         collection['sb_desk_transfer'] = owner
         collection['sb_source_project'] = project.id
         target.collection.children.link(collection)
-        opacity = source.sb_desk_reference_opacity
-        scale = source.sb_desk_reference_scale
+        settings = target if use_target_settings else source
+        opacity = settings.sb_desk_reference_opacity
+        scale = settings.sb_desk_reference_scale
         for i, (board, image) in enumerate(zip(chosen, images)):
             card = bpy.data.objects.new('Reference · ' + board.name, None)
             objects.append(card)
@@ -104,6 +109,7 @@ def send(context, all_boards=False, target=None):
             card['sb_project'] = project.id
             card['sb_board'] = board.id
             card['sb_source_scene'] = source.name
+            card['sb_reference_index'] = i
             card['sb_base_display_size'] = 8 * max(1, 1 / project.aspect)
             card.empty_display_size = card['sb_base_display_size'] * scale
             card.location = (i * (8 * scale + 1), 0, 0)
@@ -156,6 +162,8 @@ def _reference(context, board_id=''):
     if selected and selected.get('sb_role') == 'trace':
         selected = scene.objects.get(selected.get('sb_reference', ''))
     if selected and selected.get('sb_role') == 'reference' and selected.get('sb_desk_transfer'):
+        if scene.sb_desk_source and not transform.is_reference(scene.sb_desk_source, selected):
+            raise ValueError('Select a board image from the linked storyboard')
         if not board_id or selected.get('sb_board') == board_id:
             return selected
     source = scene.sb_desk_source
@@ -354,7 +362,7 @@ class SB_OT_desk_send(bpy.types.Operator):
     bl_idname = 'storyboard.desk_send'
     bl_label = 'Add Board Images to Scene'
     bl_options = {'REGISTER', 'UNDO'}
-    all_boards: BoolProperty(name='All boards', default=False)
+    all_boards: BoolProperty(name='All boards', default=False, options={'HIDDEN', 'SKIP_SAVE'})
 
     @classmethod
     def description(cls, _context, properties):
@@ -364,11 +372,24 @@ class SB_OT_desk_send(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return bool(context.scene and context.scene.get('sb_document'))
+        return transform.SB_OT_transform.poll(context)
 
     def execute(self, context):
+        current = context.scene
+        source = transform.source_for(current)
         try:
-            send(context, self.all_boards)
+            if current == source:
+                send(context, self.all_boards)
+            else:
+                if current.library or context.mode != 'OBJECT':
+                    raise ValueError('Switch to Object Mode in a local 3D scene before adding board images')
+                # Render from the original scene, then return to the current viewport.
+                try:
+                    context.window.scene = source
+                    send(context, self.all_boards, target=current, use_target_settings=True)
+                finally:
+                    if context.window.scene != current:
+                        context.window.scene = current
             self.report({'INFO'}, f'Board images added to {context.scene.name}')
             return {'FINISHED'}
         except Exception as exc:
@@ -471,19 +492,25 @@ class SB_OT_desk_return(bpy.types.Operator):
 
 
 CLASSES = (SB_OT_desk_send, SB_OT_desk_trace, SB_OT_desk_return)
+
+
 def _image_poll(scene, obj):
-    from .transform import is_reference
-    return is_reference(scene, obj)
+    return transform.is_reference(scene, obj)
 
 
 PROPERTIES = {
+    'sb_storyboard_scale': lambda: FloatProperty(
+        name='Scale', description='Resize every board and the camera framing together',
+        min=.01, soft_max=10, max=100, default=1, options=set(),
+        get=transform.get_scale, set=transform.set_scale),
     'sb_transform_reference': lambda: PointerProperty(
         name='Board Image', type=bpy.types.Object, poll=_image_poll,
         description='Pick a 3D copy to match when the board images face different ways'),
     'sb_desk_target': lambda: PointerProperty(
         name='3D Scene', type=bpy.types.Scene, poll=_target_poll,
         description='Choose where to place the board images or tracing. Leave blank to create a scene'),
-    'sb_desk_source': lambda: PointerProperty(name='Source storyboard', type=bpy.types.Scene, poll=_source_poll),
+    'sb_desk_source': lambda: PointerProperty(name='Storyboard source', type=bpy.types.Scene, poll=_source_poll,
+        description='Choose the original storyboard to control from this scene'),
     'sb_desk_reference_opacity': lambda: FloatProperty(
         name='Reference opacity', description='Set how visible the still board images are',
         default=.45, min=0, max=1, update=_reference_settings),

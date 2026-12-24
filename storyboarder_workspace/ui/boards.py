@@ -2,6 +2,7 @@ import textwrap
 import bpy
 from ..desk.playhead import playing
 from ..host.workspace import document
+from ..desk.ui import SB_PT_storyboard_transform, SB_PT_scene_references, SB_PT_drawing_layers
 from .status import draw_status
 from .handoff import draw_target
 
@@ -13,6 +14,14 @@ class SB_PT_boards(bpy.types.Panel):
         if scene.get('sb_preview'):
             layout.operator('storyboard.return_to_boards'); return
         if not scene.get('sb_document'):
+            from ..desk.transform import source_for
+            layout.label(text='Control a storyboard here')
+            layout.prop(scene, 'sb_desk_source', text='')
+            source = source_for(scene)
+            if source:
+                if not scene.sb_desk_source:
+                    layout.label(text=source.name, icon='SCENE_DATA')
+                layout.separator()
             layout.operator('storyboard.new',icon='ADD')
             layout.operator('storyboard.import_scene',icon='IMPORT'); return
         try: project=document(scene)
@@ -82,7 +91,8 @@ class SB_PT_playback(bpy.types.Panel):
         self.layout.label(text='Generated preview; rebuild after board edits.')
         self.layout.operator('storyboard.return_to_boards')
 
-CLASSES=(SB_PT_boards,SB_PT_playback)
+CLASSES = (SB_PT_storyboard_transform, SB_PT_scene_references, SB_PT_drawing_layers,
+           SB_PT_boards, SB_PT_playback)
 
 def draw_preview_header(self, context):
     from ..playback.workspace import active_preview
