@@ -1,12 +1,13 @@
 # Storyboard Workspace user manual
 
-For add-on version **0.5.15** in Blender and Bforartists.
+For add-on version **0.5.16** in Blender and Bforartists.
 
 - [Install and open the Desk](#install-and-open-the-desk)
 - [Select, time, and arrange boards](#select-time-and-arrange-boards)
 - [Draw and erase](#draw-and-erase)
 - [Review playback](#review-playback)
 - [Save and exchange projects](#save-and-exchange-projects)
+- [Move or rotate the whole storyboard](#move-or-rotate-the-whole-storyboard)
 - [Place board images and trace them](#place-board-images-and-trace-them)
 - [Use boards while animating](#use-boards-while-animating)
 - [Capture a camera into a board](#capture-a-camera-into-a-board)
@@ -190,33 +191,34 @@ The backup folder is `.storyboard-workspace-backups` under the source project fo
 
 ## Move or rotate the whole storyboard
 
-Open **Desk → Storyboard Transform**. These controls move the editable boards, including hidden drawings, image layers and the Desk camera. New and duplicated boards follow the same transform. The change is saved in your `.blend`.
+In any 3D Viewport, press **N** and open **Storyboard → Storyboard Transform**. If your scene has no storyboard, choose one under **Control a storyboard here**. Check the scene name above the controls. You can work in the regular viewport or a linked 3D scene without opening the Desk.
 
-- **Stand Upright (90°)** turns the stack to face front. **Face Right** turns it to the side. **Lay Flat** restores its original angle without moving it.
-- **Move and Rotate** exposes position and rotation fields. They also appear after you choose an angle. **Reset Transform** restores the original placement.
-- **Inspect in 3D** shows the result outside the camera. Choose **Return to Camera** to resume drawing. The camera moves with the boards, so your shot looks the same through it.
-- **Match 3D Rotation** copies the angle of your 3D board images once. If they face different ways, choose a specific **Board Image**. The copies keep their own positions and sizes. Moving them later leaves the Desk unchanged.
+1. Pause playback. Choose **Stand Upright (90°)** to face front, **Face Right** to face sideways or **Lay Flat** to face up.
+2. For custom placement, use **Move, Rotate and Scale**. The position, rotation and uniform scale fields also appear after you choose an angle.
+3. In the original scene, use **Inspect in 3D** to see the result outside the camera. Choose **View Through Camera** to resume drawing. The camera moves with the boards and adjusts its framing when you scale them.
+4. **Reset Transform** restores the original position, orientation and scale. Save your `.blend` to keep the change.
 
-Pause playback before repositioning the Desk. If you have already parented or animated individual boards or the camera, the add-on leaves that setup intact and reports which object needs attention.
+This moves all editable boards, including hidden drawings, image layers, new boards and duplicates. A custom parent, constraint or animation on an original may prevent the group from moving. Check the reported object before trying again.
 
 ## Place board images and trace them
 
-Open **Desk → Layers & 3D References**. Choose **Draw on Trace Layer** to draw over the current board. The filmstrip stays open and the playhead stays in place. Click **Ink** under the trace button to return to your original drawing. Click **Trace** to continue tracing. The highlighted layer receives your strokes. For extra or renamed layers, use the **Layer** picker in the same section. **Drawing tools → Layer** also selects the active layer.
+Under **Storyboard → 3D Scene References**, choose a destination scene or leave the field blank to create one. **Add Board Image** places a still copy of the current board. **Add All Board Images** places all copies in a row. In a linked scene, these buttons add copies there. **Opacity** and **Reference Scale** adjust the images.
 
-For a separate reference, choose a **3D Scene** or leave the field blank to create one. **Reference opacity** sets visibility. **Reference scale** sets size in 3D space.
+### Match the originals and copies
 
-| Command | Result |
-| --- | --- |
-| **Add Board Image** | Places a movable still image of the selected board in the scene. |
-| **Add All Board Images** | Places the boards side by side as separate still images. |
-| **Draw on Trace Layer** | Creates or selects the current board's Trace layer in the Desk. |
-| **Trace in 3D Scene** | Switches to the destination scene and creates an independent tracing object. |
+- **Already rotated a copy?** Select that image and choose **Storyboard Transform → Match 3D Rotation**. This copies its angle to the originals once. You can also choose the reference explicitly in the image picker.
+- **Want the row to follow the originals?** In the 3D scene select one image in the row, then choose **3D Scene References → Match Storyboard Transform**. The first image moves to the storyboard origin and the rest keep their spacing relative to it. Future changes to position, rotation and scale move the row and its traces together. The images remain snapshots.
+- **Unlink Board Images** keeps the current placement and stops following. Unlink before copying a changed angle back to the originals.
 
-In the destination scene, move, rotate, or resize the images as Blender image empties. Select an image and click **Trace selected reference** in the Desk sidebar to trace it. Use **Back to Desk** in the header or Desk sidebar to go back to your boards. The 3D trace stays in the destination scene.
+### Choose where to draw
+
+In the original scene, choose **Storyboard → Drawing & Layers → Draw on Trace Layer**. Use **Ink** to return to your original drawing and **Trace** to keep tracing. Additional or renamed layers appear in the layer picker.
+
+For an independent drawing in a 3D scene, select a board image and choose **Drawing & Layers → Trace in 3D Scene**. From the original scene this command creates a new copy first. **Back to Desk** returns to the storyboard. The separate tracing stays in the 3D scene.
 
 ## Use boards while animating
 
-1. Open **Desk → Layers & 3D References → Reference While Animating**.
+1. Open **3D Viewport → N → Storyboard → Reference While Animating**.
 2. Select the Blender scene where you animate. If your motion is in an FBX, import it into that scene first.
 3. Click **Set Camera Background** or **Set Viewport Overlay**.
 4. Scrub or play the animation scene’s Timeline to display the board at each cut.
