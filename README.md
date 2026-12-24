@@ -18,14 +18,14 @@ The second board in *Mountain Mail* lasts **2 seconds at 24 fps**. After export,
 
 ## Install
 
-**Storyboard Workspace 0.5.17 local preview** adds [Timeline Cards Display](docs/USER-MANUAL.md#timeline-and-cards) to the 3D Viewport’s **Storyboard** tab alongside [Storyboard Transform](docs/USER-MANUAL.md#move-or-rotate-the-whole-storyboard). Show cards on the Desk, the standard Timeline, both or neither. Use the supplied 0.5.17 ZIP or [build it locally](#build-from-source). The public downloads below are for 0.5.14.
+**Storyboard Workspace 0.5.17** adds [Timeline Cards Display](docs/USER-MANUAL.md#timeline-and-cards) and [Storyboard Transform](docs/USER-MANUAL.md#move-or-rotate-the-whole-storyboard) to the 3D Viewport’s **Storyboard** tab. Show cards on the Desk, the standard Timeline, both or neither. Move, rotate or scale all boards and their camera together.
 
 Choose the ZIP for your Blender version. Open **Edit → Preferences** and install the ZIP without extracting it.
 
 | Blender version | Installer | Preferences |
 | --- | --- | --- |
-| 4.2 through 5.x | [Download extension ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.14/storyboarder_workspace-0.5.14.zip) | **Get Extensions → ▾ → Install from Disk** |
-| 4.0 or 4.1 | [Download legacy ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.14/storyboarder_workspace-0.5.14-legacy.zip) | **Add-ons → Install** |
+| 4.2 through 5.x | [Download extension ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.17/storyboarder_workspace-0.5.17.zip) | **Get Extensions → ▾ → Install from Disk** |
+| 4.0 or 4.1 | [Download legacy ZIP](https://github.com/Axleonex/Storyboard-Workspace-Blender-Bridge-for-Storyboarder/releases/download/v0.5.17/storyboarder_workspace-0.5.17-legacy.zip) | **Add-ons → Install** |
 
 Enable **Storyboard Workspace**. In the 3D Viewport, press **N** and open the **Storyboard** tab.
 

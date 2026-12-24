@@ -1,6 +1,6 @@
 # Storyboard Workspace manual website
 
-The guide uses Astro Starlight. Its Markdown and MDX pages are in `src/content/docs/`. The original [single-page manual](../USER-MANUAL.md) shows the before version.
+The guide uses Astro Starlight. Its Markdown and MDX pages are in `src/content/docs/`. The [single-page manual](../USER-MANUAL.md) covers the same version of the add-on.
 
 Run these commands from the repository root in PowerShell.
 
