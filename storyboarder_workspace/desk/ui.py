@@ -295,7 +295,7 @@ class StoryboardPanel:
 
 
 class SB_PT_timeline_cards(StoryboardPanel, bpy.types.Panel):
-    bl_label = 'Timeline Cards'
+    bl_label = 'Timeline Cards Display'
     bl_idname = 'SB_PT_timeline_cards'
 
     def draw(self, context):

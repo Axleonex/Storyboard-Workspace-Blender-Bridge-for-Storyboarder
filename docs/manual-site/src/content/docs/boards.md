@@ -5,7 +5,7 @@ description: Select, reorder, duplicate, delete, and retime storyboard boards.
 
 ### Timeline and Cards
 
-In the 3D Viewport, press **N** and open **Storyboard → Timeline Cards**. Choose either switch, both or neither. Save the `.blend` to remember the choice for this storyboard.
+In the 3D Viewport, press **N** and open **Storyboard → Timeline Cards Display**. Choose either switch, both or neither. Save the `.blend` to remember the choice for this storyboard.
 
 - **Desk** is on by default. It shows the filmstrip in Storyboarder Desk.
 - **Standard** is off by default. Turn it on to show thumbnails at their actual frame ranges in the regular Timeline, including in linked 3D scenes. You can still scrub, pan and zoom as usual.
